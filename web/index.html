@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Trade Hub</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #131a26;
+      --panel-2: #1a2333;
+      --border: #263248;
+      --text: #e6edf7;
+      --muted: #8b9bb4;
+      --accent: #3b82f6;
+      --green: #22c55e;
+      --yellow: #eab308;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+    }
+    body.journal-active { height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+    body.journal-active main.container { flex: 1; min-height: 0; width: 100%; max-width: 100%; padding: 0; margin: 0; }
+    body.journal-active #tab-journal { height: 100%; }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 20px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { font-weight: 700; font-size: 16px; }
+    .health-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .dot-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+    .dot.green { background: var(--green); box-shadow: 0 0 6px var(--green); }
+    .dot.yellow { background: var(--yellow); box-shadow: 0 0 6px var(--yellow); }
+    .dot.orange { background: #f97316; box-shadow: 0 0 6px #f97316; }
+    .dot.red { background: var(--red); box-shadow: 0 0 6px var(--red); }
+
+    .actions { display: flex; gap: 8px; align-items: center; }
+    button, select, input, textarea {
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text);
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 12px;
+    }
+    button { cursor: pointer; font-weight: 600; }
+    button:hover { border-color: var(--accent); }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.danger { background: #7f1d1d; border-color: var(--red); color: #fecaca; }
+
+    .tabs {
+      display: flex;
+      gap: 4px;
+      padding: 8px 20px 0;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      border-radius: 0;
+      padding: 10px 14px;
+      color: var(--muted);
+    }
+    .tab-btn.active { color: var(--text); border-bottom-color: var(--accent); }
+
+    .container { max-width: 1120px; margin: 0 auto; padding: 20px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 18px; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+    }
+    .card h3 { margin: 0 0 14px; font-size: 15px; }
+    .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+    .field label { font-size: 12px; color: var(--muted); }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .hidden { display: none !important; }
+    textarea { width: 100%; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; line-height: 1.45; }
+
+    .dropzone {
+      border: 1.5px dashed var(--border);
+      border-radius: 8px;
+      padding: 18px;
+      text-align: center;
+      color: var(--muted);
+      cursor: pointer;
+      background: var(--bg);
+      margin-bottom: 12px;
+    }
+    .dropzone:hover { border-color: var(--accent); color: var(--text); }
+    .thumb-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .thumb-row img { width: 76px; height: 52px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); cursor: zoom-in; transition: transform 0.12s, border-color 0.12s; }
+    .thumb-row img:hover { transform: scale(1.04); border-color: var(--accent); }
+    .lightbox { position: fixed; inset: 0; background: rgba(6, 9, 15, 0.9); z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
+    .lightbox.hidden { display: none; }
+    .lightbox-bar { display: flex; align-items: center; justify-content: space-between; width: min(94vw, 1280px); margin-bottom: 10px; color: var(--text); font-size: 13px; }
+    .lightbox-stage { position: relative; display: flex; align-items: center; justify-content: center; gap: 12px; max-width: 96vw; }
+    .lightbox-stage img { max-width: 88vw; max-height: 82vh; border-radius: 8px; border: 1px solid var(--border); background: #0b0f17; object-fit: contain; }
+    .lightbox-nav { background: var(--panel); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 10px 14px; font-size: 16px; cursor: pointer; }
+    .lightbox-nav:hover { border-color: var(--accent); }
+
+    .setup-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .kv { background: var(--panel-2); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; }
+    .kv .k { font-size: 11px; color: var(--muted); }
+    .kv .v { font-size: 14px; font-weight: 700; margin-top: 2px; }
+    .kv.full { grid-column: 1 / -1; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 12px; }
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+    }
+    .badge.paper { color: var(--yellow); border-color: var(--yellow); }
+    .badge.live { color: var(--red); border-color: var(--red); }
+    .status-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    .status-item { display: flex; justify-content: space-between; font-size: 12px; padding: 6px 10px; background: var(--panel-2); border-radius: 6px; }
+    .log-box { max-height: 140px; overflow-y: auto; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 8px; font-family: monospace; font-size: 12px; line-height: 1.5; }
+    details.sim-drawer { margin-top: 18px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; }
+    details.sim-drawer summary { cursor: pointer; font-weight: 600; color: var(--muted); }
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      background: var(--panel-2);
+      border: 1px solid var(--accent);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      z-index: 99;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="row">
+      <span class="brand">AI Trade Hub</span>
+      <span id="modeBadge" class="badge paper">PAPER</span>
+      <span id="hostBadge" class="badge">PC LOCAL</span>
+    </div>
+    <div class="health-strip" id="healthStrip"></div>
+    <div class="actions">
+      <button onclick="refreshHealth()">Ping APIs</button>
+      <button class="danger" onclick="killSwitch()">Kill Switch</button>
+      <button class="danger" onclick="shutdownHub()">Shutdown</button>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab-btn active" onclick="switchTab('dashboard', this)">Dashboard</button>
+    <button class="tab-btn" onclick="switchTab('prompts', this)">Prompt Studio</button>
+    <button class="tab-btn" onclick="switchTab('journal', this)">Trade Journal</button>
+    <button class="tab-btn" onclick="switchTab('settings', this)">Settings &amp; APIs</button>
+  </nav>
+
+  <main class="container">
+    <!-- DASHBOARD: CLEAN 2-CARD PIPELINE -->
+    <section id="tab-dashboard" class="tab-pane">
+      <div class="grid-2">
+        <!-- LEFT: INPUT & ANALYZE -->
+        <div class="card">
+          <h3>1. TradingView Screenshots &amp; AI</h3>
+          <div class="row">
+            <div class="field" style="flex:1">
+              <label>Symbol</label>
+              <select id="dashSymbol" onchange="saveQuickSetting('auto_schedule_symbol', this.value)">
+                <option>BTCUSDT</option><option>ETHUSDT</option><option>SOLUSDT</option>
+                <option>XRPUSDT</option><option>BNBUSDT</option><option>DOGEUSDT</option>
+                <option>XAUUSDT</option><option>XAGUSDT</option>
+              </select>
+            </div>
+            <div class="field" style="flex:2">
+              <label>Prompt</label>
+              <select id="dashPromptSelect" onchange="saveQuickSetting('active_prompt', this.value)"></select>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="field" style="flex:1">
+              <label>AI Mode</label>
+              <select id="dashAnalysisMode" onchange="onAnalysisModeChange(this.value)">
+                <option value="FULL_AUTO_API">Full Auto (Gemini API)</option>
+                <option value="MANUAL_BRIDGE">Manual Bridge (Gemini Plus Web)</option>
+              </select>
+            </div>
+            <div class="field" style="flex:1">
+              <label>Trading</label>
+              <select id="dashTradingMode" onchange="saveQuickSetting('trading_mode', this.value)">
+                <option value="PAPER">PAPER</option>
+                <option value="LIVE">LIVE</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- FULL AUTO: DROPZONE -->
+          <div id="autoModeBox">
+            <div class="field">
+              <label>Gemini Model (Full Auto)</label>
+              <div class="row">
+                <select id="dashGeminiModel" style="flex:1;" onchange="onDashModelChange(this.value)">
+                  <option value="gemini-4-hydrogen">gemini-4-hydrogen (Free 5 RPM / 20 RPD)</option>
+                  <option value="gemini-3.8-flash">gemini-3.8-flash (Free 5 RPM / 20 RPD)</option>
+                  <option value="gemini-3.6-flash">gemini-3.6-flash (Free 5 RPM / 20 RPD)</option>
+                  <option value="gemini-3-flash">gemini-3-flash (Free 5 RPM / 20 RPD)</option>
+                  <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Free 15 RPM / 500 RPD)</option>
+                  <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite (Free 15 RPM / 500 RPD)</option>
+                </select>
+                <button onclick="fetchDashGeminiModels()" title="Load all models from your API key">Fetch</button>
+              </div>
+            </div>
+            <input type="file" id="ssInput" accept="image/*" multiple class="hidden" onchange="handleFiles(this.files)" />
+            <div class="dropzone" onclick="document.getElementById('ssInput').click()"
+                 ondragover="event.preventDefault()" ondrop="event.preventDefault(); handleFiles(event.dataTransfer.files);">
+              Click, Drag &amp; Drop, or <strong>Ctrl+V</strong> up to 4 TradingView Screenshots (1D, 1H, 15m, 5m)
+            </div>
+            <div id="thumbRow" class="thumb-row"></div>
+            <button class="primary" style="width:100%;" onclick="analyzeScreenshots()">Analyze Screenshots &amp; Arm</button>
+
+            <div style="margin-top:14px; padding:12px; background:var(--panel-2); border:1px solid var(--border); border-radius:8px;">
+              <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+                <label style="display:flex; align-items:center; gap:8px; cursor:pointer; margin:0;">
+                  <input type="checkbox" id="schedEnabled" onchange="saveScheduleConfig()" style="width:auto;" />
+                  <strong style="font-size:13px;">Hands-Free Auto-Schedule</strong>
+                </label>
+                <span class="badge" id="schedNextBadge">OFF</span>
+              </div>
+              <div class="row" style="gap:8px; margin-bottom:8px;">
+                <select id="schedMode" style="flex:1;" onchange="toggleScheduleModeUI()">
+                  <option value="INTERVAL">Every X Minutes (Interval)</option>
+                  <option value="FIXED_TIMES">Fixed Daily Times (24h)</option>
+                </select>
+                <div id="schedIntervalWrap" class="row" style="flex:1; gap:6px;">
+                  <input id="schedIntervalMin" type="number" min="5" step="5" value="60" style="width:80px;" />
+                  <span style="font-size:12px; color:var(--muted);">min</span>
+                </div>
+                <div id="schedFixedWrap" class="hidden" style="flex:1;">
+                  <input id="schedFixedTimes" placeholder="09:15, 13:30, 18:00" title="Comma-separated 24h local times (HH:MM)" />
+                </div>
+              </div>
+              <div class="row" style="gap:8px;">
+                <button class="primary" style="flex:1; padding:6px 10px;" onclick="saveScheduleConfig()">Save Schedule</button>
+                <button style="padding:6px 10px;" onclick="runScheduleNow()">Run Now</button>
+              </div>
+              <div id="schedLastLine" style="margin-top:8px; font-size:11px; color:var(--muted);">Last run: Never</div>
+            </div>
+          </div>
+
+          <!-- MANUAL BRIDGE: COPY PROMPT & PASTE REPLY -->
+          <div id="manualModeBox" class="hidden">
+            <button style="width:100%; margin-bottom:10px;" onclick="copyPromptForGeminiPlus()">1. Copy Prompt for Gemini Plus Web</button>
+            <div class="field">
+              <label>2. Paste Gemini Plus Reply Here</label>
+              <textarea id="manualReplyBox" style="min-height:120px;" placeholder="Paste Gemini's reply (with ```json ... ```) here..."></textarea>
+            </div>
+            <button class="primary" style="width:100%;" onclick="importManualReply()">Validate &amp; Arm Setup</button>
+          </div>
+
+          <div id="analyzeFeedback" style="margin-top:10px; font-size:12px; color:var(--muted);"></div>
+        </div>
+
+        <!-- RIGHT: 7-FIELD QUICK GLANCE + FSM STATUS -->
+        <div class="card">
+          <div class="row" style="justify-content:space-between; margin-bottom:12px;">
+            <h3 style="margin:0;">2. Active Setup &amp; Status</h3>
+            <div class="row">
+              <span class="badge">Daily: <span id="fsmDailyR">0.00</span>R</span>
+              <span id="portfolioBadge" class="badge">Port: 0 | REST</span>
+              <span id="pollerBadge" class="badge">Watcher: IDLE</span>
+              <span id="fsmStateBadge" class="badge">IDLE</span>
+            </div>
+          </div>
+
+          <div class="setup-grid">
+            <div class="kv"><div class="k">Entry Type</div><div class="v" id="qgType">-</div></div>
+            <div class="kv"><div class="k">Entry Price</div><div class="v" id="qgEntry">-</div></div>
+            <div class="kv"><div class="k">Target (TP)</div><div class="v" id="qgTp">-</div></div>
+            <div class="kv"><div class="k">Stop Loss (SL)</div><div class="v" id="qgSl">-</div></div>
+            <div class="kv"><div class="k">Leverage</div><div class="v" id="qgLev">-</div></div>
+            <div class="kv"><div class="k">Capital</div><div class="v" id="qgCap">-</div></div>
+            <div class="kv full"><div class="k">Trigger</div><div class="v" id="qgTrig" style="font-size:12px; font-weight:500;">-</div></div>
+          </div>
+
+          <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+            <span style="font-size:12px; color:var(--muted);">Activity Log</span>
+            <button class="danger" style="padding:4px 10px; font-size:12px;" onclick="killSwitch()">Cancel Setup</button>
+          </div>
+          <div class="log-box" id="fsmEvents">Waiting for setup...</div>
+        </div>
+      </div>
+
+      <!-- COLLAPSIBLE PAPER SIMULATOR (OUT OF THE WAY) -->
+      <details class="sim-drawer">
+        <summary>Paper Tick Simulator (For Testing Triggers &amp; Auto-Cancel)</summary>
+        <div class="row" style="margin-top:12px;">
+          <div class="field" style="flex:1"><label>Price</label><input id="simPrice" type="number" step="0.01" value="47950" /></div>
+          <div class="field" style="flex:1"><label>High</label><input id="simHigh" type="number" step="0.01" value="47960" /></div>
+          <div class="field" style="flex:1"><label>Low</label><input id="simLow" type="number" step="0.01" value="47880" /></div>
+          <div class="field" style="flex:1"><label>TF</label><select id="simTf"><option>5m</option><option>15m</option><option selected>1h</option><option>1d</option></select></div>
+          <div class="field" style="flex:1"><label>VWAP</label><input id="simVwap" type="number" step="0.01" value="47850" /></div>
+          <div class="field" style="flex:1"><label>Closed?</label><select id="simClosed"><option value="false">No</option><option value="true" selected>Yes</option></select></div>
+          <div class="field" style="flex:1"><label>BOS?</label><select id="simBos"><option value="false" selected>No</option><option value="true">Yes</option></select></div>
+        </div>
+        <button class="primary" onclick="sendSimTick()">Send Tick</button>
+      </details>
+    </section>
+
+    <!-- PROMPT STUDIO -->
+    <section id="tab-prompts" class="tab-pane hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:12px;">
+          <h3 style="margin:0;">Prompt Studio (.txt Library)</h3>
+          <div class="row">
+            <input type="file" id="promptFileUpload" accept=".txt" class="hidden" onchange="uploadPromptFile(event)" />
+            <button onclick="document.getElementById('promptFileUpload').click()">Upload .txt</button>
+            <button onclick="newPrompt()">+ New Prompt</button>
+          </div>
+        </div>
+        <div class="row" style="margin-bottom:12px;">
+          <select id="promptListSelect" style="min-width:260px;" onchange="loadSelectedPrompt(this.value)"></select>
+          <input id="promptNameInput" placeholder="prompt_name.txt" style="min-width:220px;" />
+          <button class="primary" onclick="saveCurrentPrompt()">Save Prompt</button>
+          <button class="danger" onclick="deleteCurrentPrompt()">Delete</button>
+        </div>
+        <textarea id="promptEditor" style="min-height:340px;" placeholder="Paste your strategy prompt here..."></textarea>
+      </div>
+      <div class="card" style="margin-top:16px;">
+        <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+          <div>
+            <h3 style="margin:0;">Separate Playbook Learnings</h3>
+            <div style="font-size:12px; color:var(--muted);">Stored in <code>data/ai_learnings.md</code> and appended as read-only context. Never edits your main prompt.</div>
+          </div>
+          <div class="row">
+            <button onclick="loadLearnings()">Reload</button>
+            <button class="primary" onclick="saveLearnings()">Save Learnings</button>
+            <button class="danger" onclick="clearLearnings()">Clear</button>
+          </div>
+        </div>
+        <textarea id="learningsEditor" style="min-height:150px;" placeholder="Post-trade lessons will appear here automatically after trades close..."></textarea>
+      </div>
+    </section>
+
+    <!-- TRADE JOURNAL -->
+    <section id="tab-journal" class="tab-pane hidden">
+      <div class="card" style="padding:0; overflow:hidden;">
+        <iframe id="journalFrame" src="/journal-app" style="width:100%; height:calc(100vh - 135px); min-height:680px; border:none; display:block; background:#0d1117;"></iframe>
+      </div>
+    </section>
+
+    <!-- SETTINGS & APIS -->
+    <section id="tab-settings" class="tab-pane hidden">
+      <div class="card" style="margin-bottom:16px;">
+        <h3>Live Connection Status</h3>
+        <div class="status-list" id="settingsStatusList"></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>API Connections</h3>
+          <div class="field"><label>Gemini API Key (Google AI Studio)</label><input id="set_gemini_api_key" type="password" /></div>
+          <div class="field">
+            <label>Gemini Model ID</label>
+            <div class="row">
+              <input id="set_gemini_model" placeholder="gemini-4-hydrogen" style="flex:1;" />
+              <button onclick="fetchGeminiModels()">Fetch Models</button>
+            </div>
+            <select id="geminiModelPicker" class="hidden" onchange="document.getElementById('set_gemini_model').value=this.value" style="margin-top:6px;"></select>
+          </div>
+          <div class="field"><label>CoinDCX API Key</label><input id="set_coindcx_api_key" type="password" /></div>
+          <div class="field"><label>CoinDCX API Secret</label><input id="set_coindcx_api_secret" type="password" /></div>
+          <div class="field"><label>Telegram Bot Token</label><input id="set_telegram_bot_token" type="password" /></div>
+          <div class="field"><label>Telegram Chat ID</label><input id="set_telegram_chat_id" /></div>
+          <div class="field">
+            <label>Host Mode</label>
+            <select id="set_deployment_mode">
+              <option value="PC_LOCAL">PC Local (Non-VPS)</option>
+              <option value="VPS_HEADLESS">VPS Mode (24/7)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Trade Journal Sync &amp; Risk Rules</h3>
+          <div class="field"><label>Journal GitHub Repo (owner/repo)</label><input id="set_journal_github_repo" placeholder="username/journal-data" /></div>
+          <div class="field"><label>Journal GitHub Token (Fine-grained PAT)</label><input id="set_journal_github_token" type="password" /></div>
+          <div class="row">
+            <div class="field" style="flex:1"><label>Profile Name</label><input id="set_journal_profile" /></div>
+            <div class="field" style="flex:1"><label>Account ID</label><input id="set_journal_account_id" /></div>
+          </div>
+          <div class="row">
+            <div class="field" style="flex:1">
+              <label>Equity (INR)</label>
+              <div class="row">
+                <input id="set_equity_inr" type="number" step="0.01" style="flex:1;" />
+                <button onclick="syncCoinDCXBalance()" title="Fetch live CoinDCX Futures wallet balance">Sync</button>
+              </div>
+            </div>
+            <div class="field" style="flex:1"><label>Risk / Trade (%)</label><input id="set_risk_per_trade_pct" type="number" step="0.1" /></div>
+          </div>
+          <div class="row">
+            <div class="field" style="flex:1"><label>Daily Stop (R)</label><input id="set_daily_stop_r" type="number" step="0.5" /></div>
+            <div class="field" style="flex:1"><label>Max Leverage</label><input id="set_max_leverage" type="number" /></div>
+            <div class="field" style="flex:1"><label>Min Net R:R</label><input id="set_min_net_rr" type="number" step="0.1" /></div>
+            <div class="field" style="flex:1"><label>INR / USDT</label><input id="set_inr_per_usdt" type="number" step="0.5" /></div>
+          </div>
+          <div class="row">
+            <button class="primary" onclick="saveAllSettings()">Save Settings &amp; Ping APIs</button>
+            <button onclick="testTelegram()">Test Telegram Alert</button>
+            <button onclick="exportSettings()">Export .json</button>
+            <input type="file" id="importSettingsFile" accept=".json" class="hidden" onchange="importSettingsFile(event)" />
+            <button onclick="document.getElementById('importSettingsFile').click()">Import .json</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px;">
+        <h3>Portfolio Guardrails, Scaling &amp; Profiles</h3>
+        <div class="grid-2" style="gap:12px; margin-bottom:12px;">
+          <div>
+            <div class="field">
+              <label>Active Strategy Profile</label>
+              <div class="row">
+                <select id="profilePicker" style="flex:1;"></select>
+                <button onclick="activateSelectedProfile()">Switch</button>
+                <button class="danger" onclick="deleteSelectedProfile()">Del</button>
+              </div>
+            </div>
+            <div class="field">
+              <label>Save Current Settings as Profile</label>
+              <div class="row">
+                <input id="newProfileName" placeholder="e.g. aggressive_5x" style="flex:1;" />
+                <button class="primary" onclick="saveCurrentProfile()">Save Profile</button>
+              </div>
+            </div>
+            <div class="field"><label>Max Concurrent Positions</label><input id="set_max_concurrent_positions" type="number" min="1" max="10" /></div>
+            <div class="field"><label>Portfolio Daily Stop (R)</label><input id="set_portfolio_daily_stop_r" type="number" step="0.5" /></div>
+            <div class="field"><label>Regime Gate Min 15m ATR (%)</label><input id="set_regime_min_atr_15m_pct" type="number" step="0.01" /></div>
+          </div>
+          <div>
+            <div class="field"><label><input id="set_correlation_guard_enabled" type="checkbox" style="width:auto;" /> Correlation Guard (block same-dir BTC/ETH/SOL)</label></div>
+            <div class="field"><label><input id="set_regime_gate_enabled" type="checkbox" style="width:auto;" /> Dynamic Regime Gate (skip compressed/illiquid scans)</label></div>
+            <div class="field"><label><input id="set_ws_feed_enabled" type="checkbox" style="width:auto;" /> CoinDCX WebSocket Price Feed (REST fallback)</label></div>
+            <div class="field"><label><input id="set_learnings_enabled" type="checkbox" style="width:auto;" /> Inject Separate Learnings File into AI Context</label></div>
+            <div class="field"><label><input id="set_learnings_auto_review" type="checkbox" style="width:auto;" /> Auto Post-Trade AI Review to Learnings</label></div>
+            <div class="field"><label><input id="set_shadow_paper_enabled" type="checkbox" style="width:auto;" /> Paper-to-Live Shadow Mode</label></div>
+            <div class="row" style="margin-top:10px;">
+              <button onclick="reconcileNow()">Reconcile CoinDCX Now</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px;">
+        <h3>1-Click Deploy to VPS (Run 24/7 in Cloud)</h3>
+        <p style="font-size:12px; color:var(--muted); margin-top:0;">
+          Enter your Ubuntu VPS IP &amp; SSH login (password or private key). AI Trade Hub will automatically install Docker, upload your app + saved keys, and start 24/7.
+        </p>
+        <div class="grid-2">
+          <div class="field"><label>VPS IP / Host</label><input id="vps_host" placeholder="e.g. 129.154.xx.xx" /></div>
+          <div class="row">
+            <div class="field" style="flex:1"><label>SSH Username</label><input id="vps_user" value="ubuntu" /></div>
+            <div class="field" style="width:100px"><label>SSH Port</label><input id="vps_port" type="number" value="22" /></div>
+          </div>
+          <div class="field"><label>SSH Password (if not using Key)</label><input id="vps_pass" type="password" placeholder="Optional if using Private Key" /></div>
+          <div class="field"><label>Or Paste SSH Private Key (.pem / .key)</label><textarea id="vps_key" style="min-height:60px;" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"></textarea></div>
+        </div>
+        <div class="row" style="margin-top:8px;">
+          <button id="vpsDeployBtn" class="primary" onclick="deployToVps()">Deploy 24/7 to VPS</button>
+          <span id="vpsDeployStatus" style="font-size:12px; color:var(--muted);"></span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    const _origFetch = window.fetch.bind(window);
+    window.fetch = async (input, init = {}) => {
+      const url = typeof input === "string" ? input : (input && input.url) || "";
+      if (url.startsWith("/api/")) {
+        const tok = localStorage.getItem("aitradehub_token") || "";
+        const headers = new Headers(init.headers || {});
+        if (tok && !headers.has("X-Hub-Token")) headers.set("X-Hub-Token", tok);
+        const res = await _origFetch(input, { ...init, headers });
+        if (res.status === 401) {
+          const entered = window.prompt("Hub Auth Token required (from VPS .env / settings.json):");
+          if (entered !== null) {
+            localStorage.setItem("aitradehub_token", entered.trim());
+            headers.set("X-Hub-Token", entered.trim());
+            return _origFetch(input, { ...init, headers });
+          }
+        }
+        return res;
+      }
+      return _origFetch(input, init);
+    };
+
+    const SERVICE_NAMES = { gemini: "Gemini", coindcx: "CoinDCX", telegram: "Telegram", journal: "Journal", market_feed: "Market" };
+    let uploadedFiles = [];
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      setTimeout(() => el.classList.add("hidden"), 2800);
+    }
+
+    function switchTab(id, btn) {
+      document.querySelectorAll(".tab-pane").forEach(p => p.classList.add("hidden"));
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById("tab-" + id).classList.remove("hidden");
+      btn.classList.add("active");
+      document.body.classList.toggle("journal-active", id === "journal");
+    }
+
+    function syncAnalysisModeUI(mode) {
+      document.getElementById("autoModeBox").classList.toggle("hidden", mode === "MANUAL_BRIDGE");
+      document.getElementById("manualModeBox").classList.toggle("hidden", mode !== "MANUAL_BRIDGE");
+    }
+
+    async function onAnalysisModeChange(mode) {
+      syncAnalysisModeUI(mode);
+      await saveQuickSetting("analysis_mode", mode);
+    }
+
+    // Allow Ctrl+V screenshot paste anywhere on Dashboard
+    window.addEventListener("paste", (e) => {
+      if (document.getElementById("tab-dashboard").classList.contains("hidden")) return;
+      const items = e.clipboardData?.items || [];
+      const imgs = [];
+      for (const item of items) {
+        if (item.type.startsWith("image/")) {
+          const f = item.getAsFile();
+          if (f) imgs.push(f);
+        }
+      }
+      if (imgs.length) handleFiles(imgs);
+    });
+
+    function handleFiles(fileList) {
+      for (const f of fileList) {
+        if (uploadedFiles.length >= 4) uploadedFiles.shift();
+        uploadedFiles.push(f);
+      }
+      const row = document.getElementById("thumbRow");
+      row.innerHTML = "";
+      uploadedFiles.forEach(f => {
+        const img = document.createElement("img");
+        img.src = URL.createObjectURL(f);
+        row.appendChild(img);
+      });
+      document.getElementById("analyzeFeedback").textContent = `${uploadedFiles.length}/4 screenshot(s) ready.`;
+    }
+
+    async function analyzeScreenshots() {
+      const fb = document.getElementById("analyzeFeedback");
+      fb.textContent = uploadedFiles.length
+        ? "Sending screenshots to Gemini..."
+        : "Auto-generating 150-bar 4-TF charts from CoinDCX & sending to Gemini...";
+      fb.style.color = "var(--muted)";
+
+      const form = new FormData();
+      form.append("symbol", document.getElementById("dashSymbol").value);
+      form.append("prompt_name", document.getElementById("dashPromptSelect").value);
+      form.append("auto_arm", "true");
+      uploadedFiles.forEach(f => form.append("files", f));
+
+      const res = await fetch("/api/analyze/upload", { method: "POST", body: form });
+      const data = await res.json();
+      if (!res.ok) {
+        fb.textContent = "Error: " + data.detail;
+        fb.style.color = "var(--red)";
+        return;
+      }
+      if (data.generated_charts && data.generated_charts.length) {
+        document.getElementById("thumbRow").innerHTML = data.generated_charts
+          .map(u => `<img class="thumb" src="${u}?t=${Date.now()}" title="Auto-generated 150-bar chart" />`)
+          .join("");
+      }
+      const fallbackNote = data.fallback_from
+        ? ` (Fallback: ${data.fallback_from} → ${data.model_used})`
+        : (data.model_used ? ` (via ${data.model_used})` : "");
+      if (data.fallback_from) {
+        showToast(`'${data.fallback_from}' returned 404 — fell back to '${data.model_used}'`);
+      }
+      if (data.armed) {
+        fb.textContent = "Setup validated & ARMED!" + fallbackNote;
+        fb.style.color = "var(--green)";
+        await refreshFSM();
+      } else {
+        fb.textContent = "NO TRADE: " + (data.result?.no_trade_reason || "Rejected by rules") + fallbackNote;
+        fb.style.color = "var(--yellow)";
+      }
+    }
+
+    async function copyPromptForGeminiPlus() {
+      const symbol = document.getElementById("dashSymbol").value;
+      const prompt_name = document.getElementById("dashPromptSelect").value;
+      const res = await fetch(`/api/analyze/prompt_bundle?symbol=${encodeURIComponent(symbol)}&prompt_name=${encodeURIComponent(prompt_name)}`);
+      const data = await res.json();
+      await navigator.clipboard.writeText(data.prompt_bundle);
+      showToast("Prompt copied! Paste it + your 4 screenshots into Gemini Plus.");
+    }
+
+    async function importManualReply() {
+      const fb = document.getElementById("analyzeFeedback");
+      const raw_reply = document.getElementById("manualReplyBox").value;
+      const res = await fetch("/api/analyze/import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ raw_reply, auto_arm: true })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        fb.textContent = "Error: " + data.detail;
+        fb.style.color = "var(--red)";
+        return;
+      }
+      if (data.armed) {
+        fb.textContent = "Setup validated & ARMED!";
+        fb.style.color = "var(--green)";
+        await refreshFSM();
+      } else {
+        fb.textContent = "NO TRADE: " + (data.result?.no_trade_reason || "Rejected by rules");
+        fb.style.color = "var(--yellow)";
+      }
+    }
+
+    async function refreshHealth() {
+      const strip = document.getElementById("healthStrip");
+      const list = document.getElementById("settingsStatusList");
+      try {
+        const res = await fetch("/api/health");
+        const data = await res.json();
+        strip.innerHTML = "";
+        list.innerHTML = "";
+        for (const [key, info] of Object.entries(data)) {
+          const pill = document.createElement("span");
+          pill.className = "dot-pill";
+          pill.title = info.label;
+          pill.innerHTML = `<span class="dot ${info.status}"></span><span>${SERVICE_NAMES[key] || key}</span>`;
+          strip.appendChild(pill);
+
+          const row = document.createElement("div");
+          row.className = "status-item";
+          row.innerHTML = `<span><span class="dot ${info.status}" style="display:inline-block;margin-right:8px;"></span><strong>${SERVICE_NAMES[key] || key}</strong></span><span style="color:var(--muted);">${info.label}</span>`;
+          list.appendChild(row);
+        }
+      } catch (e) {}
+    }
+
+    async function loadSettings() {
+      const res = await fetch("/api/settings");
+      const s = await res.json();
+      document.getElementById("dashAnalysisMode").value = s.analysis_mode;
+      syncAnalysisModeUI(s.analysis_mode);
+      document.getElementById("dashTradingMode").value = s.trading_mode;
+      document.getElementById("schedEnabled").checked = !!s.auto_schedule_enabled;
+      document.getElementById("schedMode").value = s.auto_schedule_mode || "INTERVAL";
+      document.getElementById("schedIntervalMin").value = s.auto_schedule_interval_min || 60;
+      document.getElementById("schedFixedTimes").value = s.auto_schedule_fixed_times || "09:15, 13:30, 18:00";
+      if (s.auto_schedule_symbol) document.getElementById("dashSymbol").value = s.auto_schedule_symbol;
+      toggleScheduleModeUI();
+      const dMod = document.getElementById("dashGeminiModel");
+      if (s.gemini_model) {
+        if (![...dMod.options].some(o => o.value === s.gemini_model)) {
+          dMod.add(new Option(s.gemini_model, s.gemini_model));
+        }
+        dMod.value = s.gemini_model;
+      }
+
+      const modeBadge = document.getElementById("modeBadge");
+      modeBadge.textContent = s.trading_mode;
+      modeBadge.className = "badge " + (s.trading_mode === "LIVE" ? "live" : "paper");
+      document.getElementById("hostBadge").textContent = s.deployment_mode === "VPS_HEADLESS" ? "VPS 24/7" : "PC LOCAL";
+
+      const fields = [
+        "gemini_api_key", "gemini_model", "coindcx_api_key", "coindcx_api_secret",
+        "telegram_bot_token", "telegram_chat_id", "deployment_mode",
+        "journal_github_repo", "journal_github_token", "journal_profile", "journal_account_id",
+        "equity_inr", "risk_per_trade_pct", "daily_stop_r", "max_leverage", "min_net_rr", "inr_per_usdt",
+        "max_concurrent_positions", "portfolio_daily_stop_r", "regime_min_atr_15m_pct"
+      ];
+      fields.forEach(f => {
+        const el = document.getElementById("set_" + f);
+        if (el) el.value = s[f] ?? "";
+      });
+      ["correlation_guard_enabled", "regime_gate_enabled", "ws_feed_enabled", "learnings_enabled", "learnings_auto_review", "shadow_paper_enabled"].forEach(f => {
+        const el = document.getElementById("set_" + f);
+        if (el) el.checked = !!s[f];
+      });
+      return s;
+    }
+
+    async function saveQuickSetting(key, val) {
+      await fetch("/api/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ [key]: val })
+      });
+      await loadSettings(); loadLearnings(); loadProfiles();
+      showToast("Saved");
+    }
+
+    async function saveAllSettings() {
+      const payload = {
+        gemini_api_key: document.getElementById("set_gemini_api_key").value,
+        gemini_model: document.getElementById("set_gemini_model").value,
+        coindcx_api_key: document.getElementById("set_coindcx_api_key").value,
+        coindcx_api_secret: document.getElementById("set_coindcx_api_secret").value,
+        telegram_bot_token: document.getElementById("set_telegram_bot_token").value,
+        telegram_chat_id: document.getElementById("set_telegram_chat_id").value,
+        deployment_mode: document.getElementById("set_deployment_mode").value,
+        journal_github_repo: document.getElementById("set_journal_github_repo").value,
+        journal_github_token: document.getElementById("set_journal_github_token").value,
+        journal_profile: document.getElementById("set_journal_profile").value,
+        journal_account_id: document.getElementById("set_journal_account_id").value,
+        equity_inr: parseFloat(document.getElementById("set_equity_inr").value || "1000"),
+        risk_per_trade_pct: parseFloat(document.getElementById("set_risk_per_trade_pct").value || "1.0"),
+        daily_stop_r: parseFloat(document.getElementById("set_daily_stop_r").value || "-2.0"),
+        max_leverage: parseInt(document.getElementById("set_max_leverage").value || "5", 10),
+        min_net_rr: parseFloat(document.getElementById("set_min_net_rr").value || "1.5"),
+        inr_per_usdt: parseFloat(document.getElementById("set_inr_per_usdt").value || "85.0")
+      };
+      await fetch("/api/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      await loadSettings();
+      await refreshHealth();
+      showToast("Settings saved & APIs checked");
+    }
+
+    async function refreshFSM() {
+      const res = await fetch("/api/fsm/state");
+      const fsm = await res.json();
+      document.getElementById("fsmStateBadge").textContent = fsm.state;
+      const portBadge = document.getElementById("portfolioBadge");
+      if (portBadge && fsm.portfolio) {
+        const wsTxt = fsm.ws && fsm.ws.connected ? "WS:ON" : "REST";
+        portBadge.textContent = `Port: ${fsm.portfolio.active_count} | ${Number(fsm.portfolio.portfolio_daily_pnl_r || 0).toFixed(2)}R | ${wsTxt}`;
+      }
+      const pb = document.getElementById("pollerBadge");
+      if (fsm.poller && fsm.poller.active) {
+        const ts = fsm.poller.last_poll_ist ? ` (${fsm.poller.last_poll_ist.replace(" IST", "")})` : "";
+        pb.textContent = fsm.poller.last_price ? `Live @ ${fsm.poller.last_price}${ts}` : "Watcher: ACTIVE";
+        pb.style.color = "var(--green)";
+      } else {
+        pb.textContent = "Watcher: IDLE";
+        pb.style.color = "var(--muted)";
+      }
+      document.getElementById("fsmDailyR").textContent = fsm.daily_pnl_r.toFixed(2);
+      if (fsm.scheduler) {
+        const sc = fsm.scheduler;
+        const nb = document.getElementById("schedNextBadge");
+        nb.textContent = sc.running ? "SCANNING..." : (sc.enabled ? "Next: " + sc.next_label : "OFF");
+        nb.style.color = sc.running ? "var(--yellow)" : (sc.enabled ? "var(--green)" : "var(--muted)");
+        document.getElementById("schedLastLine").textContent =
+          sc.last_run_at ? `Last (${sc.last_run_at} • ${sc.last_symbol}): ${sc.last_outcome}` : "Last run: Never";
+        const row = document.getElementById("thumbRow");
+        if (!uploadedFiles.length && sc.generated_charts && sc.generated_charts.length && !row.children.length) {
+          row.innerHTML = sc.generated_charts
+            .map(u => `<img class="thumb" src="${u}?t=${Date.now()}" title="Auto-generated 150-bar chart" />`)
+            .join("");
+        }
+      }
+      if (fsm.setup) {
+        const s = fsm.setup;
+        document.getElementById("qgType").textContent = `${s.direction} (${s.symbol})`;
+        document.getElementById("qgEntry").textContent = s.entry_price;
+        document.getElementById("qgTp").textContent = s.take_profit;
+        document.getElementById("qgSl").textContent = fsm.active_sl ?? s.stop_loss;
+        document.getElementById("qgLev").textContent = `${s.leverage}x`;
+        document.getElementById("qgCap").textContent = `Rs ${s.capital_margin_inr}`;
+        const conds = (s.trigger_rule?.conditions || []).map(c => `${c.op}${c.value ? " " + c.value : ""} (${c.timeframe})`).join(" -> ");
+        document.getElementById("qgTrig").textContent = conds || "Immediate";
+      } else {
+        ["qgType", "qgEntry", "qgTp", "qgSl", "qgLev", "qgCap", "qgTrig"].forEach(id => {
+          document.getElementById(id).textContent = "-";
+        });
+      }
+      const nextHtml = fsm.events.length
+        ? fsm.events.slice(0, 8).map(e => `<div>${e}</div>`).join("")
+        : "Waiting for setup...";
+      const evEl = document.getElementById("fsmEvents");
+      if (evEl.innerHTML !== nextHtml) evEl.innerHTML = nextHtml;
+    }
+
+    async function sendSimTick() {
+      const tick = {
+        price: parseFloat(document.getElementById("simPrice").value),
+        high: parseFloat(document.getElementById("simHigh").value),
+        low: parseFloat(document.getElementById("simLow").value),
+        timeframe: document.getElementById("simTf").value,
+        vwap: parseFloat(document.getElementById("simVwap").value),
+        candle_closed: document.getElementById("simClosed").value === "true",
+        bos_in_favor: document.getElementById("simBos").value === "true"
+      };
+      await fetch("/api/fsm/tick", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(tick) });
+      await refreshFSM();
+      showToast("Tick processed");
+    }
+
+    async function killSwitch() {
+      await fetch("/api/fsm/cancel", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reason: "Cancelled by user" }) });
+      await refreshFSM();
+      showToast("Setup cancelled");
+    }
+
+    async function loadPrompts(activeName) {
+      const res = await fetch("/api/prompts");
+      const data = await res.json();
+      const dashSel = document.getElementById("dashPromptSelect");
+      const studioSel = document.getElementById("promptListSelect");
+      dashSel.innerHTML = "";
+      studioSel.innerHTML = "";
+      data.prompts.forEach(p => {
+        dashSel.add(new Option(p.name, p.name));
+        studioSel.add(new Option(p.name, p.name));
+      });
+      const target = activeName && data.prompts.some(p => p.name === activeName) ? activeName : (data.prompts[0]?.name || "");
+      if (target) {
+        dashSel.value = target;
+        studioSel.value = target;
+        await loadSelectedPrompt(target);
+      }
+    }
+
+    async function loadSelectedPrompt(name) {
+      if (!name) return;
+      const res = await fetch("/api/prompts/" + encodeURIComponent(name));
+      const data = await res.json();
+      document.getElementById("promptNameInput").value = data.name;
+      document.getElementById("promptEditor").value = data.content;
+    }
+
+    function newPrompt() {
+      document.getElementById("promptNameInput").value = "custom_strategy.txt";
+      document.getElementById("promptEditor").value = "";
+    }
+
+    function uploadPromptFile(evt) {
+      const file = evt.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        document.getElementById("promptNameInput").value = file.name;
+        document.getElementById("promptEditor").value = reader.result;
+      };
+      reader.readAsText(file);
+    }
+
+    async function saveCurrentPrompt() {
+      const name = document.getElementById("promptNameInput").value.trim();
+      const content = document.getElementById("promptEditor").value;
+      const res = await fetch("/api/prompts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, content }) });
+      if (!res.ok) { showToast("Error saving prompt"); return; }
+      const saved = await res.json();
+      await loadPrompts(saved.prompt.name);
+      showToast("Saved " + saved.prompt.name);
+    }
+
+    async function deleteCurrentPrompt() {
+      const name = document.getElementById("promptNameInput").value.trim();
+      const res = await fetch("/api/prompts/" + encodeURIComponent(name), { method: "DELETE" });
+      if (!res.ok) { showToast("Cannot delete default prompt"); return; }
+      await loadPrompts();
+      showToast("Deleted " + name);
+    }
+
+
+    function exportSettings() {
+      window.location.href = "/api/settings/export";
+    }
+
+    async function importSettingsFile(evt) {
+      const file = evt.target.files[0];
+      if (!file) return;
+      try {
+        const payload = JSON.parse(await file.text());
+        const res = await fetch("/api/settings/import", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) { const d = await res.json(); showToast("Import error: " + d.detail); return; }
+        await loadSettings();
+        await refreshHealth();
+        showToast("Settings imported & APIs pinged!");
+      } catch (e) {
+        showToast("Invalid settings JSON");
+      }
+      evt.target.value = "";
+    }
+
+    async function onDashModelChange(val) {
+      document.getElementById("set_gemini_model").value = val;
+      await saveQuickSetting("gemini_model", val);
+    }
+
+    async function fetchDashGeminiModels() {
+      const res = await fetch("/api/gemini/models");
+      const data = await res.json();
+      if (!res.ok) { showToast("Fetch models failed: " + (data.detail || "Check key")); return; }
+      const sel = document.getElementById("dashGeminiModel");
+      const cur = sel.value;
+      sel.innerHTML = "";
+      (data.models || [])
+        .filter(m => !/tts|image|transcribe|robotics|computer-use|embedding|banana/i.test(m))
+        .forEach(m => sel.add(new Option(m, m)));
+      if (cur && [...sel.options].some(o => o.value === cur)) sel.value = cur;
+      showToast(`Loaded ${data.models.length} Gemini models`);
+    }
+
+    async function fetchGeminiModels() {
+      const res = await fetch("/api/gemini/models");
+      const data = await res.json();
+      if (!res.ok) { showToast("Error: " + data.detail); return; }
+      const picker = document.getElementById("geminiModelPicker");
+      picker.innerHTML = "";
+      (data.models || []).forEach(m => picker.add(new Option(m, m)));
+      picker.classList.remove("hidden");
+      showToast(`Found ${data.models.length} Gemini models`);
+    }
+
+    async function syncCoinDCXBalance() {
+      try {
+        showToast("Fetching CoinDCX Futures balance...");
+        const res = await fetch("/api/coindcx/balance");
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Failed to fetch balance");
+        document.getElementById("set_equity_inr").value = data.estimated_equity_inr;
+        showToast(`Synced CoinDCX Balance: Rs ${data.estimated_equity_inr} (INR ${data.inr_balance} + USDT ${data.usdt_balance})`);
+      } catch (e) {
+        showToast("Balance sync error: " + e.message);
+      }
+    }
+
+    async function deployToVps() {
+      const btn = document.getElementById("vpsDeployBtn");
+      const statusEl = document.getElementById("vpsDeployStatus");
+      btn.disabled = true;
+      statusEl.style.color = "var(--muted)";
+      statusEl.textContent = "Connecting & deploying to VPS (may take 1-2 mins)...";
+      try {
+        const res = await fetch("/api/vps/deploy", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            host: document.getElementById("vps_host").value,
+            port: parseInt(document.getElementById("vps_port").value || "22", 10),
+            username: document.getElementById("vps_user").value,
+            password: document.getElementById("vps_pass").value,
+            ssh_key_pem: document.getElementById("vps_key").value
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Deploy failed");
+        statusEl.style.color = "var(--green)";
+        statusEl.innerHTML = `Deployed! Tunnel: <code>${data.ssh_tunnel_cmd}</code> → <a href="http://127.0.0.1:8765" target="_blank" style="color:var(--accent);">http://127.0.0.1:8765</a><br/>Token (save this): <code>${data.hub_auth_token}</code>`;
+        showToast("VPS Deployed 24/7!");
+      } catch (e) {
+        statusEl.style.color = "var(--red)";
+        statusEl.textContent = "Error: " + e.message;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function toggleScheduleModeUI() {
+      const m = document.getElementById("schedMode").value;
+      document.getElementById("schedIntervalWrap").classList.toggle("hidden", m !== "INTERVAL");
+      document.getElementById("schedFixedWrap").classList.toggle("hidden", m !== "FIXED_TIMES");
+    }
+
+    async function saveScheduleConfig() {
+      const payload = {
+        auto_schedule_enabled: document.getElementById("schedEnabled").checked,
+        auto_schedule_mode: document.getElementById("schedMode").value,
+        auto_schedule_interval_min: parseInt(document.getElementById("schedIntervalMin").value || "60", 10),
+        auto_schedule_fixed_times: document.getElementById("schedFixedTimes").value,
+        auto_schedule_symbol: document.getElementById("dashSymbol").value
+      };
+      const res = await fetch("/api/scheduler/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        const sc = await res.json();
+        showToast(sc.enabled ? `Auto-Schedule ON (${sc.next_label})` : "Auto-Schedule OFF");
+        await refreshFSM();
+      }
+    }
+
+    async function runScheduleNow() {
+      showToast("Running scheduled 4-TF chart scan...");
+      const res = await fetch("/api/scheduler/run-now", { method: "POST" });
+      const data = await res.json();
+      if (data.result && data.result.generated_charts && data.result.generated_charts.length) {
+        document.getElementById("thumbRow").innerHTML = data.result.generated_charts
+          .map(u => `<img class="thumb" src="${u}?t=${Date.now()}" title="Auto-generated 150-bar chart" />`)
+          .join("");
+      }
+      await refreshFSM();
+      if (data.result) showToast(data.result.message);
+    }
+
+    async function testTelegram() {
+      const res = await fetch("/api/telegram/test", { method: "POST" });
+      if (res.ok) { showToast("Telegram test alert sent!"); }
+      else { const d = await res.json(); showToast("Telegram error: " + d.detail); }
+    }
+
+    async function shutdownHub() {
+      await fetch("/api/shutdown", { method: "POST" });
+      showToast("Shutting down Hub...");
+    }
+
+    let lightboxItems = [];
+    let lightboxIdx = 0;
+
+    document.getElementById("thumbRow").addEventListener("click", (e) => {
+      const img = e.target.closest("img");
+      if (!img) return;
+      const imgs = Array.from(document.querySelectorAll("#thumbRow img"));
+      const tfLabels = ["1D", "1H", "15m", "5m"];
+      lightboxItems = imgs.map((el, i) => ({
+        src: el.src,
+        title: el.title && el.title !== "Auto-generated 150-bar chart" ? el.title : `Chart ${tfLabels[i] || "#" + (i + 1)}`
+      }));
+      lightboxIdx = Math.max(0, imgs.indexOf(img));
+      renderLightbox();
+      document.getElementById("chartLightbox").classList.remove("hidden");
+    });
+
+    function renderLightbox() {
+      if (!lightboxItems.length) return;
+      const item = lightboxItems[lightboxIdx];
+      document.getElementById("lightboxImg").src = item.src;
+      document.getElementById("lightboxTitle").textContent = `${item.title} (${lightboxIdx + 1} / ${lightboxItems.length})`;
+    }
+
+    function stepLightbox(delta) {
+      if (!lightboxItems.length) return;
+      lightboxIdx = (lightboxIdx + delta + lightboxItems.length) % lightboxItems.length;
+      renderLightbox();
+    }
+
+    function closeLightbox(e) {
+      if (e && e.target && !["chartLightbox", "lightboxClose"].includes(e.target.id)) return;
+      document.getElementById("chartLightbox").classList.add("hidden");
+    }
+
+    document.addEventListener("keydown", (e) => {
+      const lb = document.getElementById("chartLightbox");
+      if (!lb || lb.classList.contains("hidden")) return;
+      if (e.key === "Escape") closeLightbox();
+      if (e.key === "ArrowLeft") stepLightbox(-1);
+      if (e.key === "ArrowRight") stepLightbox(1);
+    });
+
+    (async function init() {
+      const s = await loadSettings();
+      await loadPrompts(s.active_prompt);
+      await refreshHealth();
+      await refreshFSM();
+      setInterval(refreshFSM, 1500);
+    })();
+
+    async function loadLearnings() {
+      const res = await fetch("/api/learnings");
+      const d = await res.json();
+      const el = document.getElementById("learningsEditor");
+      if (el) el.value = d.markdown || "";
+    }
+    async function saveLearnings() {
+      const content = document.getElementById("learningsEditor").value;
+      await fetch("/api/learnings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content })
+      });
+      toast("Separate learnings saved!");
+    }
+    async function clearLearnings() {
+      if (!confirm("Clear all saved playbook learnings?")) return;
+      await fetch("/api/learnings", { method: "DELETE" });
+      await loadLearnings();
+      toast("Playbook learnings cleared.");
+    }
+    async function loadProfiles() {
+      const res = await fetch("/api/profiles");
+      const d = await res.json();
+      const sel = document.getElementById("profilePicker");
+      if (!sel) return;
+      sel.innerHTML = "";
+      (d.profiles || []).forEach(p => {
+        const opt = new Option(`${p.name} (${p.trading_mode || "PAPER"} | Rs ${p.equity_inr})`, p.name);
+        sel.add(opt);
+      });
+      sel.value = d.active_profile || "default";
+    }
+    async function saveCurrentProfile() {
+      const name = document.getElementById("newProfileName").value.trim();
+      if (!name) return toast("Enter a profile name first.");
+      await fetch("/api/profiles", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name })
+      });
+      document.getElementById("newProfileName").value = "";
+      await loadProfiles();
+      toast(`Profile "${name}" saved.`);
+    }
+    async function activateSelectedProfile() {
+      const name = document.getElementById("profilePicker").value;
+      await fetch("/api/profiles/activate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name })
+      });
+      await loadSettings();
+      await loadProfiles();
+      toast(`Switched to profile "${name}".`);
+    }
+    async function deleteSelectedProfile() {
+      const name = document.getElementById("profilePicker").value;
+      if (name === "default") return toast("Cannot delete default profile.");
+      await fetch(`/api/profiles/${encodeURIComponent(name)}`, { method: "DELETE" });
+      await loadSettings();
+      await loadProfiles();
+      toast(`Deleted profile "${name}".`);
+    }
+    async function reconcileNow() {
+      const res = await fetch("/api/fsm/reconcile", { method: "POST" });
+      const d = await res.json();
+      toast(d.changes && d.changes.length ? `Reconciled: ${d.changes.join("; ")}` : `Reconcile: ${d.status || "OK"}`);
+      await refreshFSM();
+    }
+
+  </script>
+
+  <div id="chartLightbox" class="lightbox hidden" onclick="closeLightbox(event)">
+    <div class="lightbox-bar">
+      <strong id="lightboxTitle">Chart</strong>
+      <button id="lightboxClose" onclick="closeLightbox(event)" style="padding:4px 10px;">✕ Close</button>
+    </div>
+    <div class="lightbox-stage">
+      <button class="lightbox-nav" onclick="event.stopPropagation(); stepLightbox(-1);" title="Previous (Left Arrow)">◀</button>
+      <img id="lightboxImg" src="" alt="Expanded Chart" onclick="event.stopPropagation();" />
+      <button class="lightbox-nav" onclick="event.stopPropagation(); stepLightbox(1);" title="Next (Right Arrow)">▶</button>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,791 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0d1117">
+<meta name="tj-ui" content="2">
+<script>
+// IN-APP UI UPDATE (More -> Update app): an uploaded index.html is kept in localStorage `tj_ui` and replaces this page at start.
+// Used only if its <meta name="tj-ui"> number >= this file's. If the last start with it never finished (`tj_ui_boot` still set) it is dropped.
+(()=>{if(window.__OVR)return;
+ const g=k=>{try{return localStorage.getItem(k)}catch(e){return null}},w=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+ const ver=h=>{const m=/<meta name="tj-ui" content="(\d+)"/.exec(h||'');return m?+m[1]:0};
+ const mine=+(document.querySelector('meta[name="tj-ui"]')||{}).content||0,h=g('tj_ui');if(!h)return;
+ if(g('tj_ui_boot')){w('tj_ui_bad',g('tj_ui_sha')||'?');w('tj_ui_sha',null);w('tj_ui',null);w('tj_ui_boot',null);w('tj_ui_msg','The uploaded update did not start correctly, so the built-in version is used again.');return}
+ if(ver(h)<mine){w('tj_ui',null);return}
+ window.__OVR=ver(h);window.__SKIP=1;w('tj_ui_boot','1');
+ addEventListener('DOMContentLoaded',()=>{window.__SKIP=0;document.open();document.write(h);document.close()})})();
+</script>
+<title>AI Trade Journal</title>
+<style>
+:root{--bg:#0b0f17;--card:#131a26;--line:#263248;--tx:#e6edf7;--mu:#8b9bb4;--g:#22c55e;--r:#ef4444;--ac:#3b82f6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.4 system-ui,Segoe UI,sans-serif;display:flex;min-height:100vh}
+nav{width:190px;flex:none;background:#0e1420;border-right:1px solid var(--line);padding:14px 10px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
+nav h1, nav a[data-s='journal']{display:none}
+nav a{display:flex;justify-content:space-between;align-items:center;padding:9px 10px;border-radius:8px;color:var(--mu);text-decoration:none;cursor:pointer}
+nav a:hover{background:#1b222c;color:var(--tx)}nav a.on{background:#1d2a40;color:var(--ac);font-weight:600}
+nav a small{background:var(--bg);border-radius:99px;padding:1px 8px;font-size:11px}
+nav .foot{margin-top:auto;display:flex;flex-direction:column;gap:6px}
+main{flex:1;min-width:0;padding:18px 20px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+h2{margin:0;font-size:20px}.sub{color:var(--mu);font-size:13px;margin-top:2px}
+button{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer;font:inherit}
+button:hover{border-color:var(--ac)}button:disabled{opacity:.4;cursor:not-allowed}.pri{background:var(--ac);color:#04122a;border-color:var(--ac);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-bottom:14px}
+[hidden]{display:none!important}
+#inputs .card.cap{border:0;background:none;padding:0;margin-bottom:12px}#inputs .card.cap+.card.cap{border-top:1px solid var(--line);padding-top:12px}#inputs .card.cap:last-child{margin-bottom:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.k{color:var(--mu);font-size:12px}.v{font-size:21px;font-weight:650;margin-top:2px}.g{color:var(--g)}.r{color:var(--r)}
+.cap{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin-bottom:14px;border-color:#2c4268}
+svg{width:100%;height:160px;display:block}
+.tw{overflow:auto;border-radius:12px;border:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;background:var(--card);white-space:nowrap}
+th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--line)}
+th{color:var(--mu);font-weight:500;font-size:12px;position:sticky;top:0;background:var(--card)}
+td:nth-child(-n+3),th:nth-child(-n+3){text-align:left}tr:hover td{background:#1b222c}
+.tag{padding:2px 8px;border-radius:99px;font-size:12px}.L{background:#12382c;color:var(--g)}.S{background:#40191f;color:var(--r)}
+.fl{display:flex;gap:8px;margin:14px 0 10px;flex-wrap:wrap}
+.fl label{flex-direction:row;align-items:center;gap:5px;color:var(--tx)}.hc .cc,.hj .cj{display:none}td.cj{max-width:180px;overflow:hidden;text-overflow:ellipsis}td a{color:var(--ac)}
+.empty{padding:34px;text-align:center;color:var(--mu)}
+dialog{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:14px;padding:18px;width:min(640px,94vw)}
+dialog::backdrop{background:#000a}tr.dz td{background:#1d2a40!important;box-shadow:inset 0 2px 0 var(--ac),inset 0 -2px 0 var(--ac)}dialog.dz{outline:3px dashed var(--ac);outline-offset:-8px}
+.seg{display:flex;gap:6px;margin-top:4px}.seg button{flex:1}#modeseg button{white-space:nowrap}.seg button.on{background:var(--ac);color:#04122a;border-color:var(--ac);font-weight:600}
+form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:flex;flex-direction:column;font-size:12px;color:var(--mu);gap:3px}
+input,select,textarea{background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:7px;padding:7px;font:inherit}
+.full{grid-column:1/-1}
+.sav{border-color:#1f5a45;background:#10241d}.sav .v{color:var(--g)}.ns .cs{display:none}.nm .cm{display:none}
+.prev{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;background:var(--bg);border-radius:10px;padding:10px;text-align:center}
+.prev b{display:block;font-size:15px}
+.ibar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}.ibar .k{margin-right:2px}.ibar button.on{background:var(--ac);color:#04122a;border-color:var(--ac);font-weight:600}.ibar button small{opacity:.75;margin-left:4px}.ibar .sep{width:1px;height:22px;background:var(--line);margin:0 4px}
+@media(max-width:760px){body{flex-direction:column}nav{width:100%;height:auto;position:static;flex-direction:row;flex-wrap:wrap;padding:10px}
+nav h1{width:100%;margin:0 0 4px}nav .foot{margin:0;flex-direction:row}main{padding:14px}form{grid-template-columns:1fr}.prev{grid-template-columns:1fr 1fr}}
+
+#more{display:none}.android #fs_btn,.android #fs_st{display:none}
+*{-webkit-tap-highlight-color:transparent}
+.card{box-shadow:0 1px 0 #ffffff06 inset}
+button{transition:border-color .15s,background .15s}button:active{transform:scale(.97)}
+@media(max-width:760px){
+html{-webkit-text-size-adjust:100%}
+body{display:block;padding-bottom:calc(72px + env(safe-area-inset-bottom));font-size:15px}
+nav{position:fixed;top:auto;bottom:0;left:0;right:0;width:100%;height:auto;flex-direction:row;flex-wrap:nowrap;justify-content:space-around;gap:2px;padding:6px 6px calc(6px + env(safe-area-inset-bottom));border-right:0;border-top:1px solid var(--line);z-index:50}
+nav h1{display:none}
+nav>a{flex:1;flex-direction:column;justify-content:center;align-items:center;font-size:11px;line-height:1.25;text-align:center;padding:7px 2px;min-height:48px}
+nav>a small{display:none}#more{display:flex}
+nav .foot{display:none;position:fixed;left:12px;right:12px;bottom:calc(78px + env(safe-area-inset-bottom));background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 12px 40px #000c;flex-direction:column;gap:8px}
+nav.open .foot{display:flex}
+main{padding:14px 12px 16px}h2{font-size:19px}
+.top>div:last-child{display:flex;flex-wrap:wrap;gap:8px;width:100%}.top>div:last-child #add{flex:1 1 100%;order:-1}
+button{min-height:42px;padding:8px 14px}input,select,textarea{font-size:16px;min-height:42px;padding:9px}
+.grid{grid-template-columns:1fr 1fr}.v{font-size:19px}
+.cap{flex-direction:column;align-items:stretch}.cap label input{width:100%!important}
+.ibar button{min-height:38px}
+dialog{width:100vw;max-width:100vw;max-height:92vh;margin:auto 0 0;border-radius:20px 20px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom));overflow:auto}
+form{grid-template-columns:1fr}.prev{grid-template-columns:1fr 1fr}
+}
+
+/* ===== v2 design ===== */
+:root{--bg:#0b0f14;--card:#141a22;--line:#232c38;--ac:#7db4ff}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.card{border-radius:14px}button{border-radius:10px}
+.nl{display:flex;align-items:center;gap:9px}.nl i{font-style:normal}.sm{display:none}
+nav a.on{background:#182740}
+#more{cursor:pointer}
+dialog#sydlg{width:min(520px,94vw)}
+#syncwait{position:fixed;inset:0;z-index:99;background:#0d1117ee;color:#e6edf3;display:flex;align-items:center;justify-content:center;font-size:17px;text-align:center;padding:24px}
+#syncwait[hidden]{display:none}
+@media(max-width:760px){
+ body{background:var(--bg);padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+ .lg{display:none}.sm{display:inline}
+ nav{background:#10161d;border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+ nav>a{border-radius:14px;padding:6px 2px}
+ .nl{flex-direction:column;gap:1px}.nl i{font-size:21px;line-height:1.2}
+ nav a.on{background:transparent;color:var(--ac)}nav a.on .nl i{background:#1d2c46;border-radius:14px;padding:2px 16px;margin-bottom:-1px}
+ main{padding:calc(14px + env(safe-area-inset-top)) 14px 16px}
+ h2{font-size:26px;letter-spacing:-.02em}
+ .sub{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12.5px}
+ .top{gap:12px}.top>div:first-child{width:100%}
+ #modeseg{width:100%!important;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px}
+ #modeseg button{border:0;background:transparent;border-radius:11px;color:var(--mu)}#modeseg button.on{background:var(--ac);color:#04122a}
+ .top>div:last-child{justify-content:flex-end}
+ .top>div:last-child button:not(#add){background:transparent;border:0;color:var(--mu);font-size:13px;min-height:34px;padding:4px 8px}
+ #add{position:fixed!important;right:16px;bottom:calc(86px + env(safe-area-inset-bottom));width:58px;height:58px;min-height:58px;padding:0;border-radius:20px;font-size:0;z-index:40;box-shadow:0 8px 24px #000a;flex:none!important}
+ #add::before{content:'+';font-size:32px;line-height:1;font-weight:500}
+ .ibar{overflow-x:auto;flex-wrap:nowrap;padding-bottom:4px}.ibar>*{flex:none}
+ .card{border-radius:18px;padding:14px}
+ .grid{gap:8px}.grid .card{padding:11px 13px}.v{font-size:20px}
+ svg{height:130px}
+ .fl{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;margin:12px -14px 10px;padding-left:14px;padding-right:14px}.fl>*{flex:none}
+ .tw:has(#tb){border:0;background:none;overflow:visible;border-radius:0}
+ .tw:has(#tb)::before{content:'Tap a trade to see every detail';display:block;color:var(--mu);font-size:12px;margin:0 2px 8px}
+ .tw:has(#tb) table,.tw:has(#tb) tbody{display:block;background:none;white-space:normal}
+ .tw:has(#tb) thead{display:none}
+ #tb tr:not([data-i]) td{display:block;text-align:center;border:0}
+ #tb tr[data-i]{display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-areas:"d t n" "m l p" "o c k" "a a a";gap:8px 10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:10px;cursor:pointer}
+ #tb tr[data-i]:active{background:#18212c}
+ #tb tr[data-i]>td{display:none;border:0;padding:0;text-align:left;white-space:normal;background:none!important;font-size:13.5px}
+ #tb tr[data-i]>td:nth-child(2){display:block;grid-area:d;color:var(--mu)}
+ #tb tr[data-i]>td:nth-child(3){display:block;grid-area:t}
+ #tb tr[data-i]>td:nth-child(27){display:block;grid-area:n;text-align:right;font-size:20px}
+ #tb tr[data-i]>td:nth-child(4){display:block;grid-area:m}
+ #tb tr[data-i]>td:nth-child(13){display:block;grid-area:l}
+ #tb tr[data-i]>td:nth-child(28){display:block;grid-area:p;text-align:right}
+ #tb tr[data-i]>td:nth-child(14){display:block;grid-area:o}
+ #tb tr[data-i]>td:nth-child(15){display:block;grid-area:c}
+ #tb tr[data-i]>td:nth-child(8){display:block;grid-area:k;text-align:right}
+ #tb tr[data-i]>td:nth-child(31){display:flex;grid-area:a;gap:8px;margin-top:4px}
+ #tb tr[data-i]>td:nth-child(31) button{flex:1;min-height:40px;padding:6px}
+ #tb tr[data-i]>td:nth-child(14)::before,#tb tr[data-i]>td:nth-child(15)::before,#tb tr[data-i]>td:nth-child(8)::before,#tb tr[data-i]>td:nth-child(13)::before{content:attr(data-l);display:block;font-size:10px;color:var(--mu);text-transform:uppercase;letter-spacing:.05em}
+ #tb tr.x{grid-template-areas:none;grid-template-columns:1fr 1fr}
+ #tb tr.x>td{display:block!important;grid-area:auto!important;text-align:left!important;font-size:14px!important}
+ #tb tr.x>td:empty{display:none!important}
+ #tb tr.x>td::before{content:attr(data-l);display:block;font-size:10px;color:var(--mu);text-transform:uppercase;letter-spacing:.05em}
+ #tb tr.x>td:nth-child(31){display:flex!important;grid-column:1/-1!important}#tb tr.x>td:nth-child(31)::before{display:none}
+ .hc #tb tr.x>td.cc,.hj #tb tr.x>td.cj,.ns #tb tr.x>td.cs,.nm #tb tr.x>td.cm{display:none!important}
+ dialog{background:var(--card);border-radius:24px 24px 0 0;border:0;border-top:1px solid var(--line)}
+ dialog::backdrop{background:#000b}
+ form .full:last-child{position:sticky;bottom:-16px;background:var(--card);padding:10px 0 4px;border-top:1px solid var(--line);z-index:2}
+ form .full:last-child button{flex:1}
+ nav .foot{border-radius:20px;background:#141a22}
+}
+
+/* ===== profiles ===== */
+#who{border-radius:999px;padding:3px 12px;min-height:30px;font-size:13px;margin-bottom:8px}
+#robar{position:sticky;top:0;z-index:35;background:#3a2a05;color:#ffd48a;border:1px solid #6b4a0c;border-radius:12px;padding:8px 12px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px}
+#robar[hidden]{display:none}#robar button{flex:none}
+.pr_row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
+dialog#prdlg{width:min(480px,94vw)}
+.ro #add,.ro #dup,.ro #dupn,.ro .top>div:last-child>button{display:none!important}
+.ro td:nth-child(31) button:not([onclick^="chartBtn"]){display:none!important}
+.ro #chdlg button[onclick^="chPick"],.ro #chdlg button[onclick^="chDel"]{display:none!important}
+</style></head><body>
+<div id="syncwait" hidden>☁️ Getting your latest data from the cloud…</div>
+<nav>
+<h1>📈 AI Trade Journal</h1>
+<a data-s="journal" onclick="go(D.ui.mode==='paper'?'paper':'journal')"><span class="nl"><i>📓</i><span class="lg">My Trades</span><span class="sm">Trades</span></span> <small id="n-journal"></small></a>
+<a id="more" onclick="this.parentNode.classList.toggle('open')"><span class="nl"><i>⚙️</i><span>More</span></span></a>
+<div class="foot"><button onclick="openProfiles()">👥 Profiles</button><button id="sync_btn" onclick="openSync()">☁️ Sync devices</button><small id="sync_st" style="opacity:.7;font-size:11px;line-height:1.3"></small><button onclick="exportCSV()">Export CSV</button><button onclick="backup()">Backup JSON</button>
+<button onclick="uiOpen()">⬆️ Update app</button><button onclick="imp.click()">Import JSON</button><input id="imp" type="file" accept=".json" hidden></div>
+</nav>
+<main>
+<div id="robar" hidden><span>👁 Viewing <b id="ro_name"></b>'s journal — read-only</span><button onclick="prBack()">Back to my journal</button></div>
+<div class="top"><div><button id="who" onclick="openProfiles()" hidden></button><h2 id="title"></h2><div class="sub" id="desc"></div>
+<div class="seg" id="modeseg" style="width:450px;max-width:100%;margin-top:10px"><button data-m="journal" onclick="go('journal')">💵 Real trading</button><button data-m="paper" onclick="go('paper')">📝 Paper trading</button></div>
+<div class="ibar" id="instbar" style="display:none"></div></div>
+<div><button onclick="clearSec()">Clear all</button> <input id="dupn" type="number" min="1" max="100" step="1" value="1" title="How many times to duplicate" style="width:64px" hidden> <button id="dup" onclick="dup()" hidden>⧉ Duplicate last trade</button> <button class="pri" id="add" onclick="openForm()">+ New trade</button></div></div>
+<div class="card cap" id="capbox" hidden>
+<label>Initial capital (₹)<input id="init" type="number" step="any" min="0" placeholder="e.g. 1000"></label>
+<div><div class="k">Current capital</div><div class="v" id="curcap"></div></div>
+<div class="card sav" id="savbox" hidden style="padding:10px 16px"><div class="k" id="savlbl">🏦 Savings</div><div class="v" id="savamt"></div></div>
+<div id="totbox" hidden><div class="k">Total (capital + savings)</div><div class="v" id="totamt"></div></div>
+<div class="card sav" id="paidbox" hidden style="padding:10px 16px"><div class="k">💸 Salary paid out so far</div><div class="v" id="paidamt"></div></div>
+<div id="depbox" hidden><div class="k">➕ Deposited so far</div><div class="v" id="depamt"></div></div>
+<div class="card sav" id="curbox" hidden style="padding:10px 16px"><div class="k" id="curlbl">💼 Current salary</div><div class="v" id="cursal"></div><div class="k" id="cursub"></div></div>
+<div><div class="k">Growth</div><div class="v" id="grow"></div></div>
+<div class="k" id="capnote">Each trade's capital = previous capital + previous net P/L, automatically.</div></div>
+<div class="card" id="inputs" hidden><h2 style="font-size:16px;margin:0 0 12px">⚙️ Inputs</h2>
+<div class="card cap" id="monbox" hidden>
+<label title="Fresh money you add to capital at the start of each new month">Monthly deposit into capital (₹)<input id="m_dep" type="number" step="any" min="0" style="width:150px"></label>
+<label id="m_wdl" title="Paid out of your savings at the start of each new month">Monthly salary from savings (₹)<input id="m_wd" type="number" step="any" min="0" style="width:150px"></label>
+<div class="k" style="flex:1;min-width:220px">Applied automatically when trades move into a new calendar month. If savings are lower than the salary, only what is available is paid.</div></div>
+<div class="card cap" id="splitbox" hidden>
+<label>Profit to savings (%)<input id="sp_save" type="number" step="any" min="0" max="100" style="width:100px"></label>
+<label title="How much of each loss is paid from your savings (limited to what they hold); the rest comes out of capital">Loss paid from savings (%)<input id="sp_ls" type="number" step="any" min="0" max="100" style="width:140px"></label>
+<div class="k" id="sp_note" style="flex:1;min-width:220px"></div></div>
+<div class="card cap" id="autobox" hidden>
+<label>Win rate (%)<input id="a_wr" type="number" step="any" min="0" max="100" style="width:90px"></label>
+<label title="Profit move : loss move. 2 means a win moves 2x as far as a loss">Win : Loss ratio (x : 1)<input id="a_ratio" type="number" step="any" min="0.01" style="width:110px"></label>
+<label>Leverage (x)<input id="a_lev" type="number" step="any" min="1" style="width:80px"></label>
+<label>Profit price move (%)<input id="a_move" type="number" step="any" min="0.0001" style="width:120px"></label>
+<div><div class="k">Loss price move (auto)</div><div class="v r" id="a_loss"></div></div>
+<label>Direction<select id="a_type"><option>Long</option><option>Short</option></select></label>
+<label title="Entry is always Maker. Exit is Maker on a winning trade and Taker on a losing trade.">Fees<input value="Entry Maker · Win exit Maker · Loss exit Taker" disabled style="width:260px"></label>
+<label>Trades per day<input id="a_pd" type="number" step="1" min="1" max="50" style="width:80px"></label>
+<label>Trades per click<input id="a_n" type="number" step="1" min="1" max="500" style="width:90px"></label>
+<label style="flex-direction:row;align-items:center;gap:6px;color:var(--tx)"><input type="checkbox" id="a_split"> Strategic split (losses shared with savings)</label>
+<div class="k" id="a_note" style="flex-basis:100%"></div></div>
+<div class="card cap" id="jbox" hidden>
+<div><div class="k">Win rate (history)</div><div class="v" id="j_wr"></div><div class="k" id="j_wrs"></div></div>
+<div><div class="k">Win : Loss ratio (history)</div><div class="v" id="j_rt"></div><div class="k" id="j_rts"></div></div>
+<div class="card sav" style="padding:10px 16px"><div class="k">💼 Expected salary per trade</div><div class="v" id="j_sal"></div><div class="k" id="j_sals"></div></div>
+<label title="EMA span in trades. Higher = smoother and slower, lower = reacts faster to recent trades">EMA span (trades)<input id="j_span" type="number" step="1" min="2" max="500" style="width:90px"></label>
+<div class="k" style="flex-basis:100%" id="j_note"></div></div>
+</div>
+<div class="grid" id="stats"></div>
+<div class="card"><div class="k" id="eqt">Equity curve</div><svg id="eq" viewBox="0 0 800 170" preserveAspectRatio="none"></svg></div>
+<div class="card" id="pcbox" hidden>
+<div class="top" style="margin-bottom:8px"><div><h2 style="font-size:16px">🎲 Outcome percentiles</h2><div class="sub">Runs many separate simulations with the settings above (same fees, split, deposits and salary rules) and shows how results spread out. Your trades below are not changed.</div></div>
+<div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap"><label>Years<input id="pc_y" type="number" step="any" min="0.1" max="30" value="7" style="width:70px"></label><label>Runs<input id="pc_n" type="number" step="1" min="10" max="2000" value="200" style="width:80px"></label><button class="pri" id="pc_go">Run</button></div></div>
+<div class="tw"><table><thead><tr><th style="text-align:left">Percentile</th><th>Total (capital + savings)</th><th>Salary / trade (latest win × ratio − latest loss)</th><th>Worst drop</th></tr></thead><tbody id="pc_t"><tr><td colspan="4" class="empty">Click Run</td></tr></tbody></table></div>
+<div class="k" id="pc_note" style="margin-top:6px"></div></div>
+
+<div class="fl"><select id="fL" title="Leverage view"><option value="">Leverage: as traded</option><option value="1">Leverage: fixed 1x (no lev)</option><option value="c">Leverage: custom fixed…</option></select><input id="fLv" type="number" step="any" min="1" value="5" style="width:80px" hidden><select id="fR"><option value="">All results</option><option>Win</option><option>Loss</option></select>
+<select id="fT"><option value="">Long &amp; Short</option><option>Long</option><option>Short</option></select>
+<label><input type="checkbox" id="cC" checked> Calculations</label><label><input type="checkbox" id="cJ" checked> Journal fields</label></div>
+<div class="tw"><table><thead><tr><th class="">#</th><th class="">Date</th><th class="">Type</th><th class="" style="text-align:left">Market</th><th class="">Confidence</th><th class="">Ratio</th><th class="">Profit move %</th><th class="">Capital</th><th class="cs">Saved to savings</th><th class="cs">Paid from savings</th><th class="cm">Deposit</th><th class="cs cm">Salary paid</th><th class="">Lev</th><th class="">Open</th><th class="">Close</th><th class="">Exit Type</th><th class="">Funding</th><th class="cc">WIN</th><th class="cc">LOSS</th><th class="cc">Margin</th><th class="cc">% P/L</th><th class="cc">% P/L (lev)</th><th class="cc">P/L</th><th class="cc">Entry &amp; funding</th><th class="cc">Exit fee</th><th class="cc">Exit Fees %</th><th class="">Gross P/N (net)</th><th class="">% Gross P/L</th><th class="cj">Duration</th><th class="cj">Reason for entry</th><th class=""></th></tr></thead><tbody id="tb"></tbody></table></div>
+<div class="top" style="margin-top:22px"><div><h2 style="font-size:16px">Breakdown</h2><div class="sub">Group trades by any angle (respects the leverage view above)</div></div>
+<select id="bdim"><option value="type">Order type</option><option value="mkt">Market</option><option value="exit">Exit type</option><option value="lev">Leverage</option><option value="conf">Confidence score</option><option value="reason">Reason for entry</option><option value="dow">Weekday</option><option value="mon">Month</option></select></div>
+<div class="tw"><table><thead><tr><th>Group</th><th>Trades</th><th>Wins</th><th>Win rate</th><th>Net P/L</th><th>Avg net</th><th>Avg net %</th><th>Fees</th></tr></thead><tbody id="bd"></tbody></table></div>
+<div id="salsec" hidden><div class="top" style="margin-top:22px"><div><h2 style="font-size:16px" id="salt">💼 Salary by day</h2><div class="sub" id="salsub">Salary earned = the savings your trades added that day. The top row is your current salary.</div></div>
+<select id="salv"><option value="day">Per day</option><option value="month">Per month</option></select></div>
+<div class="tw"><table><thead><tr><th style="text-align:left" id="salh">Day</th><th>Trades</th><th>Salary earned</th><th>Salary paid out</th><th>Deposit</th><th>Savings (end)</th></tr></thead><tbody id="sal"></tbody></table></div></div>
+</main>
+<dialog id="chdlg" style="width:min(1100px,96vw)">
+<div class="top" style="margin-bottom:10px"><div><h2 style="font-size:16px" id="ch_t">📈 Trade charts</h2><div class="k" id="ch_n"></div></div>
+<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="pri" onclick="chPick()">+ Add image</button><button onclick="chDel()">Remove this image</button><button onclick="$('chdlg').close()">✕ Close</button></div></div>
+<div style="display:flex;align-items:center;gap:8px"><button onclick="chGo(-1)" title="Previous (←)">◀</button>
+<div style="flex:1;text-align:center;background:var(--bg);border-radius:10px;padding:6px;min-width:0"><img id="ch_img" alt="trade chart" title="Click to enlarge" style="max-width:100%;max-height:68vh;cursor:zoom-in" onclick="chZoom(this)"></div>
+<button onclick="chGo(1)" title="Next (→)">▶</button></div>
+<div class="k" style="margin-top:8px">Tip: drag &amp; drop images anywhere on this window to add them.</div>
+<div id="ch_th" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px"></div>
+</dialog>
+<dialog id="dlg"><form id="f" method="dialog">
+<label>Date<input type="date" name="date" required></label>
+<label>Duration<input name="dur" placeholder="37 mins"></label>
+<div class="full" id="mktrow"><span class="k">Market</span><div class="seg"><input type="hidden" name="mkt" value="Coins"><button type="button" data-m="Coins" onclick="setMkt('Coins')">🪙 Coins (crypto)</button><button type="button" data-m="Commodities" onclick="setMkt('Commodities')">🛢️ Commodities</button></div><div class="k" id="mktnote"></div></div>
+<label>Order type<select name="type"><option>Long</option><option>Short</option></select></label>
+<label>Exit type<select name="exit"><option>Taker</option><option>Maker</option></select></label>
+<label id="capl">Capital (₹)<input type="number" step="any" name="cap"></label>
+<label>Leverage (x)<input type="number" step="any" name="lev" required value="1"></label>
+<label>Open price<input type="number" step="any" name="open" required></label>
+<label>Close price (TP2 / final exit)<input type="number" step="any" name="close" required></label>
+<label title="Optional. Leave empty for a normal single exit">TP1 price (optional)<input type="number" step="any" name="tp1" placeholder="partial exit price"></label>
+<label title="Share of the position closed at TP1. The remaining part closes at the Close price (TP2)">% closed at TP1<input type="number" step="any" min="1" max="99" name="tp1p" placeholder="e.g. 50"></label>
+<div class="k full" id="tpnote"></div>
+<label class="full">Funding (₹, negative = paid)<input type="number" step="any" name="fund" value="0"></label>
+<div class="prev" id="prev"></div>
+<label>Reason for entry<input name="reason"></label>
+<label>Confidence score (0–100)<input type="number" step="any" min="0" max="100" name="conf" placeholder="e.g. 70"></label>
+<label title="Reward : risk you planned for this trade. 2 means 2 : 1">Ratio used (x : 1)<input type="number" step="any" min="0" name="ratio" placeholder="e.g. 2"></label>
+<div class="full" style="display:flex;gap:8px;justify-content:flex-end"><button type="button" onclick="dlg.close()">Cancel</button><button class="pri">Save</button></div>
+</form></dialog>
+<dialog id="uidlg"><div style="display:grid;gap:12px;max-width:420px">
+<h2 style="font-size:18px;margin:0">⬆️ Update app</h2>
+<div class="k" id="ui_state"></div>
+<div class="k">Upload the new <b>index.html</b> I give you. It is checked first, then used from the next start. Your data and sync are not touched. If it fails to start, the built-in version comes back by itself.</div>
+<label style="flex-direction:row;align-items:center;gap:6px;color:var(--tx)"><input type="checkbox" id="ui_share"> Update my other devices through sync (uses your sync repository, folder <b>app/</b>)</label>
+<input id="ui_file" type="file" accept=".html,.htm,text/html" hidden>
+<div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button onclick="$('uidlg').close()">Close</button><button id="ui_reset" onclick="uiReset()">Back to built-in version</button><button class="pri" onclick="$('ui_file').click()">Choose index.html…</button></div>
+</div></dialog>
+<dialog id="sydlg"><div style="display:grid;gap:12px">
+<h2 style="font-size:18px;margin:0">☁️ Sync between devices</h2>
+<div class="k" id="sy_state"></div>
+<label>Private GitHub repository (owner/name)<input id="sy_repo" placeholder="yourname/journal-data" autocapitalize="off" autocomplete="off" spellcheck="false"></label>
+<label>Access token (stays on this device only)<input id="sy_tok" type="password" placeholder="github_pat_..." autocomplete="off"></label>
+<details class="k"><summary style="cursor:pointer;color:var(--ac)">How to set this up (2 minutes, free)</summary>
+<ol style="padding-left:18px;margin:8px 0;line-height:1.6"><li>On github.com create a <b>new repository</b>, e.g. <b>journal-data</b>. Set it to <b>Private</b> and tick <b>Add a README</b>.</li>
+<li>GitHub → Settings → Developer settings → <b>Fine-grained tokens</b> → Generate new token. Repository access: <b>Only select repositories</b> → journal-data. Permissions → <b>Contents: Read and write</b>.</li>
+<li>Paste the repository name and the token here. Do the same on your other device with the <b>same</b> repository and token.</li><li>Then choose <b>who you are</b>. Friends use the same repository and token but create their <b>own profile</b>, so everyone has a separate journal and can look at the others.</li></ol></details>
+<div class="k" id="sy_path"></div>
+<div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button onclick="$('sydlg').close()">Close</button><button id="sy_lost" hidden title="When two devices both changed, the older copy was replaced. This saves that replaced copy to a file." onclick="lostSave()">Save replaced copy</button><button id="sy_off" onclick="syDisc()">Disconnect</button><button class="pri" onclick="syConnect()">Save &amp; sync now</button></div>
+</div></dialog>
+<dialog id="prdlg"><div style="display:grid;gap:12px">
+<h2 style="font-size:18px;margin:0">👥 Profiles</h2>
+<div class="k" id="pr_hint"></div>
+<div id="pr_list" style="display:grid;gap:8px"></div>
+<div id="pr_new" hidden style="display:grid;gap:8px"><label>New profile name<input id="pr_name" maxlength="24" placeholder="e.g. Dinesh" autocapitalize="words" autocomplete="off"></label>
+<button class="pri" onclick="prCreate()">Create my profile</button></div>
+<div id="pr_legacy" hidden class="k" style="display:grid;gap:8px"><div>Your original journal (from before profiles) is still in the cloud. Type your name above, then move it to your profile:</div><button onclick="prMoveLegacy()">Move my original journal to this name</button></div>
+<div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button id="pr_switch" hidden onclick="openProfiles(true)">I am someone else on this device</button><button onclick="$('prdlg').close()">Close</button></div>
+</div></dialog>
+<script>
+// Platform + storage loader: runs first, then starts the app below.
+(async()=>{if(window.__SKIP)return;
+const T=window.__TAURI__,AND=window.Android;
+window.PLAT=(T&&T.core)?'tauri':AND?'android':'web';window.CHB={};window.__INIT=null;
+try{let s='';
+ if(PLAT==='tauri'){s=await T.core.invoke('load_data');try{window.__PATH=await T.core.invoke('data_path')}catch(e){}}
+ else if(PLAT==='android')s=AND.loadData();else s=localStorage.getItem('tj_v2')||'';
+ if(s&&s.trim()){const x=JSON.parse(s);if(!x||!x.journal)throw new Error('not journal data');window.__INIT=x}
+}catch(e){window.__NOSAVE=true;alert('Your saved data could not be read, so saving is paused to protect it.\n'+(window.__PATH||'')+'\nRestore a backup (*.bak.json) next to it, then restart.')}
+window.CHN=new Set(); // names of chart images present on THIS device
+const MIME={png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp',bmp:'image/bmp'};
+if(PLAT==='tauri'){ // PC: plain files in <data folder>\trade charts\
+ try{(await T.core.invoke('chart_list')).forEach(n=>CHN.add(n))}catch(e){}
+ window.chPut=async(n,b)=>{const r=await new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(String(f.result).split(',')[1]);f.onerror=()=>no(f.error);f.readAsDataURL(b)});await T.core.invoke('chart_write',{name:n,b64:r});CHN.add(n)};
+ window.chBlob=async n=>{const s=await T.core.invoke('chart_read',{name:n});const u=Uint8Array.from(atob(s),c=>c.charCodeAt(0));return new Blob([u],{type:MIME[(n.split('.').pop()||'').toLowerCase()]||'image/png'})};
+}else{
+ window.chDb=()=>new Promise((res,rej)=>{const o=indexedDB.open('tj_charts',1);o.onupgradeneeded=()=>o.result.createObjectStore('c');o.onsuccess=()=>res(o.result);o.onerror=()=>rej(o.error)});
+ window.chPut=async(n,b)=>{const db=await chDb();return new Promise((res,rej)=>{const t=db.transaction('c','readwrite');t.objectStore('c').put(b,n);t.oncomplete=()=>{CHN.add(n);res()};t.onerror=()=>rej(t.error)})};
+ window.chBlob=async n=>{const db=await chDb();return new Promise((res,rej)=>{const r=db.transaction('c','readonly').objectStore('c').get(n);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})};
+ try{const db=await chDb();await new Promise(res=>{const s=db.transaction('c','readonly').objectStore('c'),r=s.openCursor();r.onsuccess=()=>{const c=r.result;if(c){CHB[c.key]=URL.createObjectURL(c.value);CHN.add(c.key);c.continue()}else res()};r.onerror=()=>res()})}catch(e){}
+}
+const sc=document.createElement('script');sc.textContent=document.getElementById('app').textContent;document.body.appendChild(sc);
+})();
+</script>
+<script id="app" type="text/plain">
+const SEC={journal:['My Trades','Your real trades. Enter capital per trade.'],
+auto:['Auto Simulator','Set win rate, win:loss ratio, leverage and one initial capital. Each new trade is generated automatically (random win/loss by your win rate) using the running capital, with the strategic split (profit to savings; savings pay a share of each loss).'],
+paper:['Paper Trading','Practice trades. Completely separate from your real trades: nothing entered here shows up in Real trading, and the other way round.']};
+const KEY='tj_v2';let D;
+// If served by server.py (http://localhost:8765) all data lives in trading_journal_data.json next to it, shared by every browser.
+const AND=window.Android||null;document.documentElement.classList.add(PLAT);if(AND)document.documentElement.classList.add('android');
+D=window.__INIT||null;
+D=D||{journal:[],examples:[],compound:{init:0,trades:[]},strategic:{init:0,trades:[]}};
+D.compound??={init:0,trades:[]};D.strategic??={init:0,trades:[]};
+const AUTO_DEF={init:0,trades:[],pd:1,dep:0,wd:0,wr:50,ratio:2,lev:5,move:1,type:'Long',exit:'Taker',split:true,n:1};
+D.auto={...AUTO_DEF,...(D.auto||{})};
+// Real and Paper trading each hold any number of named INSTANCES: D.journal / D.paper = {act:<active id>, list:[{id,name,trades:[]}]}
+function mkInst(c){if(Array.isArray(c))c={act:'i1',list:[{id:'i1',name:'Main',trades:c}]};c=c&&typeof c==='object'?c:{list:[]};
+ if(!Array.isArray(c.list))c.list=[];if(!c.list.length)c.list.push({id:'i1',name:'Main',trades:[]});
+ c.list.forEach((i,k)=>{i.id=i.id||'i'+(k+1)+Date.now().toString(36);i.name=i.name||'Instance '+(k+1);if(!Array.isArray(i.trades))i.trades=[]});
+ if(!c.list.some(i=>i.id===c.act))c.act=c.list[0].id;return c}
+const fixI=x=>{x.journal=mkInst(x.journal);x.paper=mkInst(x.paper);return x};
+const JP=s=>s==='journal'||s==='paper';
+const inst=s=>{const c=D[s];return c.list.find(i=>i.id===c.act)||c.list[0]};
+const tr=s=>isCS(s)?D[s].trades:JP(s)?inst(s).trades:D[s];
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+fixI(D);D.examples=[];D.ui??={};D.jspan??=20;D.split={save:50,lshare:50,...(D.split||{})};delete D.split.reserve;
+let sec=(location.hash.slice(1)in SEC)?location.hash.slice(1):(D.ui.sec in SEC?D.ui.sec:'journal'),edit=null;
+const $=id=>document.getElementById(id),f=$('f'),dlg=$('dlg');
+let _pt=null;
+function flushLocal(){if(window.__NOSAVE||window.__RO)return;const j=JSON.stringify(D);try{if(PLAT==='tauri')window.__TAURI__.core.invoke('save_data',{json:j});else if(PLAT==='android')AND.saveData(j);else localStorage.setItem(KEY,j)}catch(e){}}
+function persist(){if(window.__NOSAVE||window.__RO)return;D.v=SCHEMA;clearTimeout(_pt);_pt=setTimeout(flushLocal,300);
+ // only REAL data changes (not tab/filter/UI changes) count as a change to sync
+ if(sigOf()!==SY.sig){D.mt=Date.now();SY.dirty=true;syncSaveMeta();syncSoon()}}
+addEventListener('pagehide',()=>{clearTimeout(_pt);flushLocal()});document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(_pt);flushLocal()}});
+const n=x=>{const d=(typeof sec!=='undefined'&&isCS(sec))?0:2;return(+x).toLocaleString('en-IN',{maximumFractionDigits:d,minimumFractionDigits:d})};
+const cls=x=>x>0?'g':x<0?'r':'';
+const CS={compound:1,strategic:1,auto:1},isCS=s=>s in CS;
+const arr=()=>tr(sec);
+// same logic as the spreadsheet (CoinDCX fees + 18% GST)
+// Optional TP1: t.tp1 = price, t.tp1p = % of the position closed there. The rest closes at t.close (TP2 / final exit).
+function tpSplit(t){const px=+t.tp1,pp=+t.tp1p;return px>0&&pp>0&&pp<100?{px,p:pp/100}:null}
+function calc(t,cap){
+ cap=+cap;const lev=+t.lev,o=+t.open,c=+t.close,fund=+t.fund||0,margin=cap*lev,short=t.type==='Short',dir=short?-1:1,sp=tpSplit(t);
+ const com=t.mkt==='Commodities',entry=-(margin*(com?0.0001:0.0002)*1.18)+fund,fee=com?0.01:t.exit==='Maker'?0.02:0.05;
+ const legs=sp?[[sp.p,sp.px],[1-sp.p,c]]:[[1,c]];let pl=0,exit=0,avg=0;
+ legs.forEach(([w,px])=>{const m=margin*w,l=dir*(px-o)/o*m;pl+=l;exit-=((short?m-l:m+l)*fee/100*1.18);avg+=w*px});
+ const net=pl+entry+exit;
+ return{margin,pl,fees:entry+exit,entry,exit,net,pct:cap?net/cap*100:0,mv:dir*(avg-o)/o*100,lev,fee}
+}
+// Strategic split: profit -> savings; loss -> partly paid from the whole savings pool
+function stepSv(st,net){const P=D.split;let sv=0,ls=0;
+ if(net>0){sv=net*P.save/100;st.spd+=sv;st.cap+=net-sv}
+ else{ls=Math.min(st.spd,-net*P.lshare/100);st.spd-=ls;st.cap+=net+ls}
+ return{sv,ls}}
+// Monthly events: on crossing into a new calendar month -> deposit into capital, salary out of savings
+function monthly(st,date,M,wdOn){let d=0,w=0;if(!date)return{d,w};const[y,m]=date.split('-'),ix=+y*12+(+m-1);
+ if(st.mi==null)st.mi=ix;
+ while(st.mi<ix){st.mi++;const D0=+M.dep||0,W0=+M.wd||0;
+  if(D0>0){st.cap+=D0;d+=D0}
+  if(wdOn&&W0>0){const x=Math.min(st.spd,W0);st.spd-=x;w+=x}}
+ st.dep+=d;st.wd+=w;return{d,w}}
+const levView=()=>{const v=$('fL').value;return v===''?0:v==='c'?(+$('fLv').value||1):+v};
+function rows(s=sec){const V=levView(),E=t=>V?{...t,lev:V}:t;
+ if(!isCS(s))return tr(s).map((t,i)=>({t,i,cap:+t.cap,sv:0,after:+t.cap+calc(E(t),t.cap).net,c:calc(E(t),t.cap)}));
+ const st={cap:+D[s].init||0,spd:0,mi:null,dep:0,wd:0},SP=s==='strategic'||(s==='auto'&&D.auto.split),AU=s==='auto',RT=AU?Math.max(0.01,+D.auto.ratio||1):1;let lw=0,ll=0;
+ return D[s].trades.map((t,i)=>{const e=monthly(st,t.date,D[s],SP),cap=st.cap,c=calc(E(t),cap),r={t,i,cap,c,sv:0,ls:0,sg:0,d:e.d,w:e.w};
+  if(SP){const x=stepSv(st,c.net);r.sv=x.sv;r.ls=x.ls;r.sg=x.sv}else st.cap+=c.net;
+  if(AU){if(c.net>0)lw=c.net;else if(c.net<0)ll=-c.net;r.sg=lw*RT-ll}
+  r.dep=st.dep;r.wd=st.wd;r.after=st.cap;r.spd=st.spd;r.tot=st.spd;return r});
+}
+// History-only expectancy for My Trades. Sizes are net % of each trade's own capital (after fees), so different capitals/leverage compare fairly.
+function jstats(R){
+ const S=Math.max(2,Math.min(500,Math.floor(+D.jspan)||20)),SZ=Math.max(3,Math.round(S/2));
+ const al=(k,sp)=>Math.max(2/(sp+1),1/k); // EMA that warms up as a plain average, so early values aren't biased by a seed
+ let N=0,W=0,ew=0,nw=0,nl=0,sw=0,sl=0,ewin=0,elos=0,lw=0,ll=0;
+ R.forEach(({c})=>{N++;const win=c.net>0;W+=win?1:0;ew+=al(N,S)*((win?100:0)-ew);
+  if(win){nw++;sw+=c.pct;ewin+=al(nw,SZ)*(c.pct-ewin);lw=c.net}else{nl++;sl+=-c.pct;elos+=al(nl,SZ)*(-c.pct-elos);ll=-c.net}});
+ const isJ=sec==='journal'||sec==='paper';$('jbox').hidden=!isJ;if(!isJ)return;
+ $('j_span').value=S;
+ const ar=nw&&nl&&sl>0?(sw/nw)/(sl/nl):null,er=nw&&nl&&elos>0?ewin/elos:null,f2=x=>x===null?'–':x.toFixed(2);
+ $('j_wr').innerHTML=N?`${(W/N*100).toFixed(1)}% <span class="k">avg</span>`:'–';
+ $('j_wrs').innerHTML=N?`EMA ${ew.toFixed(1)}% · ${W} wins / ${N-W} losses`:'No trades yet';
+ $('j_rt').innerHTML=`${f2(ar)} : 1 <span class="k">avg</span>`;
+ $('j_rts').innerHTML=`EMA ${f2(er)} : 1`;
+ const sal=er!==null&&lw>0?lw*er-ll:null;
+ $('j_sal').innerHTML=sal===null?'–':`<span class="${cls(sal)}">₹${n(sal)}</span>`;
+ $('j_sals').innerHTML=sal===null?'Needs at least one win and one loss':`latest win ₹${n(lw)} × ${er.toFixed(2)} − latest loss ₹${n(ll)}`;
+ $('j_note').textContent='Win rate and ratio use only your past trades. EMA gives recent trades more weight: win rate over a span of '+S+' trades; average win size and average loss size each over '+SZ+' wins / losses, then ratio = EMA win ÷ EMA loss. The salary uses the EMA ratio, not the all-time average.';
+}
+$('j_span').onchange=()=>{D.jspan=Math.max(2,Math.min(500,Math.floor(+$('j_span').value)||20));persist();render()};
+// Monte Carlo: many independent runs of the Auto settings; reports percentiles of the outcomes
+function pctl(a,p){if(!a.length)return 0;const x=[...a].sort((u,v)=>u-v),i=(x.length-1)*p/100,lo=Math.floor(i),hi=Math.ceil(i);return x[lo]+(x[hi]-x[lo])*(i-lo)}
+function mcRun(){const a=D.auto;if(!(+a.init>0)){alert('Enter initial capital first.');return}
+ const yrs=Math.max(0.1,Math.min(30,+$('pc_y').value||7)),R=Math.max(10,Math.min(2000,Math.floor(+$('pc_n').value)||200)),
+  pd=Math.max(1,Math.floor(+a.pd)||1),days=Math.round(yrs*261),lm=lossMove(a),short=a.type==='Short',RT=Math.max(0.01,+a.ratio||1);
+ const tot=[],sal=[],dd=[];let wiped=0;
+ for(let r=0;r<R;r++){const st={cap:+a.init,spd:0,mi:null,dep:0,wd:0};let date=new Date().toISOString().slice(0,10),lw=0,ll=0,pk=st.cap,mx=0;
+  for(let d=0;d<days;d++){if(d)date=nextDay(date);let dead=false;
+   for(let k=0;k<pd;k++){if(st.cap<=0){dead=true;break}
+    monthly(st,date,a,a.split);
+    const win=Math.random()*100<a.wr,m=win?a.move:-lm,
+     t={type:a.type,exit:win?'Maker':'Taker',lev:a.lev,open:100,close:100*(1+(short?-1:1)*m/100),fund:0},
+     net=calc(t,st.cap).net;
+    a.split?stepSv(st,net):(st.cap+=net);
+    if(net>0)lw=net;else if(net<0)ll=-net;
+    const T=st.cap+st.spd;if(T>pk)pk=T;if(pk>0)mx=Math.max(mx,(pk-T)/pk)}
+   if(dead)break}
+  const T=Math.max(0,st.cap)+st.spd;if(st.cap<=0)wiped++;
+  tot.push(T);sal.push(lw*RT-ll);dd.push(mx*100)}
+ const P=[1,5,25,50,75,95];
+ $('pc_t').innerHTML=P.map(p=>{const v=pctl(tot,p),s=pctl(sal,p);return `<tr><td style="text-align:left"><b>${p}${p===1?'st':'th'}</b></td><td>₹${n(v)}</td><td class="${cls(s)}">₹${n(s)}</td><td class="r">${pctl(dd,p).toFixed(0)}%</td></tr>`}).join('');
+ $('pc_note').textContent=R+' runs × '+yrs+' years ('+days*pd+' trades each, weekdays only). Capital hit zero in '+wiped+' of '+R+' runs ('+(wiped/R*100).toFixed(1)+'%). For total and salary the 1st percentile is a very bad run and the 95th a very lucky one; for worst drop the order is just low to high, so 95th is the harshest drop.';}
+$('pc_go').onclick=mcRun;
+function instUI(on){const b=$('instbar');b.style.display=on?'flex':'none';if(!on)return;const c=D[sec];
+ b.innerHTML='<span class="k">Instances</span>'+c.list.map(i=>`<button class="${i.id===c.act?'on':''}" onclick="instGo('${i.id}')" title="Switch to ${esc(i.name)}">${esc(i.name)}<small>${i.trades.length}</small></button>`).join('')
+  +'<span class="sep"></span><button onclick="instNew()" title="Create a new instance">+ New</button><button onclick="instRen()" title="Rename the current instance">✎ Rename</button><button onclick="instDel()" title="Delete the current instance"'+(c.list.length<2?' disabled':'')+'>🗑 Delete</button>'}
+function syncHubTarget(){if(!JP(sec))return;try{fetch('/api/journal/select',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({category:sec,account_id:D[sec].act})})}catch(e){}}
+function instGo(id){if(!JP(sec)||D[sec].act===id)return;D[sec].act=id;persist();render();syncHubTarget()}
+function instName(msg,def,self){const c=D[sec];let v=prompt(msg,def);if(v===null)return null;v=v.trim().slice(0,40);if(!v)return null;
+ if(c.list.some(i=>i!==self&&i.name.toLowerCase()===v.toLowerCase())){alert('An instance named "'+v+'" already exists here.');return null}return v}
+function instNew(){if(!JP(sec))return;const v=instName('Name for the new '+(sec==='paper'?'paper':'real')+' trading instance:\n(e.g. US Stocks, Crypto)','');if(!v)return;
+ const i={id:'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:v,trades:[]};D[sec].list.push(i);D[sec].act=i.id;persist();render();syncHubTarget()}
+function instRen(){if(!JP(sec))return;const i=inst(sec),v=instName('Rename instance:',i.name,i);if(!v)return;i.name=v;persist();render()}
+function instDel(){if(!JP(sec)||D[sec].list.length<2)return;const i=inst(sec);
+ if(!confirm('Delete instance "'+i.name+'" and its '+i.trades.length+' trade(s)?\n\nThis cannot be undone (chart image files stay in the "trade charts" folder).'))return;
+ const c=D[sec];c.list=c.list.filter(x=>x!==i);c.act=c.list[0].id;persist();render();syncHubTarget()}
+function go(s){if(s==='auto')s='journal';sec=s;location.hash=s;D.ui.sec=s;if(s==='journal'||s==='paper')D.ui.mode=s;persist();render();syncHubTarget()}
+function render(){
+ document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.s===(sec==='paper'?'journal':sec)));
+ for(const s in SEC){const e=$('n-'+s);if(e)e.textContent=(JP(s)?D[s].list.reduce((a,i)=>a+i.trades.length,0):tr(s).length)}
+ const isJ=sec==='journal'||sec==='paper';$('modeseg').style.display=isJ?'flex':'none';document.querySelectorAll('#modeseg button').forEach(b=>b.classList.toggle('on',b.dataset.m===sec));
+ $('title').textContent=SEC[sec][0]+(isJ?' · '+inst(sec).name:'');instUI(isJ);$('desc').textContent=SEC[sec][1];
+ $('fLv').hidden=$('fL').value!=='c';document.body.classList.toggle('hc',!$('cC').checked);document.body.classList.toggle('hj',!$('cJ').checked);
+ const R=rows(),isC=isCS(sec),isS=sec==='strategic'||(sec==='auto'&&D.auto.split),init=isC?+D[sec].init||0:0;
+ document.body.classList.toggle('ns',!isS);document.body.classList.toggle('nm',!isCS(sec));
+ $('capbox').hidden=!isC;$('inputs').hidden=!isC;$('autobox').hidden=sec!=='auto';$('pcbox').hidden=sec!=='auto';if(sec==='auto')autoUI();$('add').disabled=isC&&!init;$('add').title=isC&&!init?'Enter initial capital first':sec==='auto'?'Generate trade(s) automatically':'';
+ $('capl').hidden=isC;$('dup').hidden=!isC||sec==='auto';$('dup').disabled=!R.length;$('dupn').hidden=!isC||sec==='auto';$('dupn').disabled=!R.length;
+ if(isC){const LR=R.length?R[R.length-1]:null,last=LR?LR.after:init,spd=LR?LR.spd||0:0,dp=LR?LR.dep||0:0,wdn=LR?LR.wd||0:0,tot=last+spd,P=D.split;
+  $('init').value=D[sec].init||'';$('curcap').textContent='₹'+n(last);
+  $('monbox').hidden=false;$('m_dep').value=D[sec].dep||'';$('m_wd').value=D[sec].wd||'';$('m_wdl').hidden=!isS;
+  $('paidbox').hidden=!(isS&&(D[sec].wd>0||wdn>0));$('depbox').hidden=!(D[sec].dep>0||dp>0);$('paidamt').textContent='₹'+n(wdn);$('depamt').textContent='₹'+n(dp);
+  $('savbox').hidden=!isS;$('totbox').hidden=!isS;$('savamt').textContent='₹'+n(spd);$('totamt').textContent='₹'+n(tot);
+  $('savlbl').textContent='🏦 Savings (pays '+P.lshare+'% of each loss)';
+  $('splitbox').hidden=!isS;if(isS){$('sp_save').value=P.save;$('sp_ls').value=P.lshare;
+   $('sp_note').innerHTML=`Profit: <b>${P.save}%</b> goes to savings ; the rest stays in capital. Loss: <b>${P.lshare}%</b> of it is paid from your whole savings pool (only up to what the pool holds); the remainder comes out of capital.`}
+  $('capnote').textContent=isS?'Next capital = previous capital + the retained part of previous profit, minus any part of a loss that savings did not pay.':"Each trade's capital = previous capital + previous net P/L, automatically.";
+  const inv=init+dp,gain=tot+wdn-inv;$('grow').innerHTML=init?`<span class="${cls(gain)}">${(gain/inv*100).toFixed(2)}%</span>`:'–'}else $('monbox').hidden=true
+ const fr=$('fR').value,ft=$('fT').value;
+ const vis=R.filter(({t,c})=>(!fr||(fr==='Win')===(c.net>0))&&(!ft||t.type===ft)).reverse();
+ $('tb').innerHTML=vis.map(({t,i,cap,c,sv,ls,d,w})=>{const L=v=>/^https?:/.test(v||'')?`<a href="${v}" target="_blank">link</a>`:(v||'');const W=c.net>0;return `<tr data-i="${i}"><td>${i+1}</td><td>${t.date}</td><td><span class="tag ${t.type[0]}">${t.type}</span></td><td style="text-align:left">${t.mkt==='Commodities'?'🛢️ Commodities':'🪙 Coins'}</td><td>${t.conf??''}</td><td>${+t.ratio>0?(+t.ratio).toFixed(2)+' : 1':''}</td><td class="g">${(v=>v===null?'':v.toFixed(3)+'%')(pmv({t,c}))}</td>
+ <td>${n(cap)}</td><td class="cs g">${sv?n(sv):''}</td><td class="cs r">${ls?n(ls):''}</td><td class="cm g">${d?n(d):''}</td><td class="cs cm r">${w?n(w):''}</td><td>${c.lev}x</td><td>${t.open}</td><td>${tpSplit(t)?`<span class="k">${t.tp1} (${+t.tp1p}%) →</span> ${t.close}`:t.close}</td><td>${t.exit}</td><td>${n(t.fund||0)}</td>
+ <td class="cc g">${W?1:''}</td><td class="cc r">${W?'':1}</td><td class="cc">${n(c.margin)}</td><td class="cc ${cls(c.mv)}">${c.mv.toFixed(3)}%</td><td class="cc ${cls(c.mv)}">${(c.mv*c.lev).toFixed(2)}%</td>
+ <td class="cc ${cls(c.pl)}">${n(c.pl)}</td><td class="cc r">${n(c.entry)}</td><td class="cc r">${n(c.exit)}</td><td class="cc">${c.fee}</td>
+ <td class="${cls(c.net)}"><b>${n(c.net)}</b></td><td class="${cls(c.pct)}">${c.pct.toFixed(2)}%</td>
+ <td class="cj">${t.dur||''}</td><td class="cj">${t.reason||''}</td>
+ <td>${sec==='auto'?'':`<button title="Chart screenshots for this trade" onclick="chartBtn(${i})">📈 Chart${t.charts&&t.charts.length?' ('+t.charts.length+')':''}</button> `}<button title="Duplicate" onclick="dup(${i})">⧉</button> <button onclick="openForm(${i})">✎</button> <button onclick="del(${i})">🗑</button></td></tr>`}).join('')
+ ||`<tr><td colspan="31" class="empty">${R.length?'No trades match the filters':isC&&!init?'Enter your initial capital above, then add your first trade.':'No trades yet — click “+ New trade”.'}</td></tr>`;
+ stats(R);bd(R);salary(R,isS);jstats(R);
+}
+function salary(R,on){$('salsec').hidden=!on;$('curbox').hidden=true;if(!on)return;
+ const day=$('salv').value!=='month',U=day?'day':'month',G={};
+ R.forEach(x=>{const d=x.t.date||'—',k=day?d:d.slice(0,7),g=G[k]??={k,n:0,e:0,w:0,d:0,spd:0};g.n++;if(sec==='auto')g.e=x.sg||0;else g.e+=x.sg||0;g.w+=x.w||0;g.d+=x.d||0;g.spd=x.spd||0});
+ const M=Object.values(G).sort((a,b)=>a.k.localeCompare(b.k)),LIM=90,shown=[...M].reverse().slice(0,LIM);
+ $('salt').textContent='💼 Salary by '+U;$('salh').textContent=day?'Day':'Month';
+ $('salsub').textContent=(sec==='auto'?'Salary = latest profit trade’s net profit × your win:loss ratio, minus the latest losing trade’s net loss (value after the last trade of the '+U+').':'Salary earned = the savings your trades added that '+U+'.')+' The top row is your current salary.'+(day&&M.length>LIM?' Showing the latest '+LIM+' days.':'');
+ $('sal').innerHTML=shown.map((g,i)=>`<tr><td style="text-align:left">${g.k}${i?'':' <span class="k">(current)</span>'}</td><td>${g.n}</td><td class="${cls(g.e)}"><b>${n(g.e)}</b></td><td class="r">${g.w?n(g.w):''}</td><td class="g">${g.d?n(g.d):''}</td><td>${n(g.spd)}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">No trades yet</td></tr>';
+ if(!R.length)return;const av=a=>a.length?a.reduce((t,x)=>t+(x.sg||0),0)/a.length:0,L10=R.slice(-10),P10=R.slice(-20,-10),cur=av(L10),prv=P10.length?av(P10):null,all=av(R);
+ if(sec==='auto'){const L=R[R.length-1],pv=R.length>1?R[R.length-2].sg:null;$('curbox').hidden=false;$('curlbl').textContent='💼 Current salary (latest profit × ratio − latest loss)';$('cursal').textContent='₹'+n(L.sg)+' / trade';$('cursub').innerHTML=(pv!==null?`previous trade ₹${n(pv)} <span class="${cls(L.sg-pv)}">(${L.sg>=pv?'+':''}${n(L.sg-pv)})</span> · `:'')+`all-time avg ₹${n(all)}/trade`;return}
+ $('curbox').hidden=false;$('curlbl').textContent='💼 Current salary (avg of last '+L10.length+' trades)';$('cursal').textContent='₹'+n(cur)+' / trade';
+ $('cursub').innerHTML=(prv!==null?`previous ${P10.length} trades ₹${n(prv)} <span class="${cls(cur-prv)}">(${cur>=prv?'+':''}${n(cur-prv)})</span> · `:'')+`all-time avg ₹${n(all)}/trade`}
+$('salv').onchange=()=>{saveUI();render()};
+function bd(R){const d=$('bdim').value,G={};
+ R.forEach(x=>{const t=x.t;const k=d==='lev'?x.c.lev+'x':d==='dow'?(t.date?new Date(t.date).toLocaleDateString('en',{weekday:'short'}):''):d==='mon'?(t.date||'').slice(0,7):d==='mkt'?(t.mkt||'Coins'):(t[d]||'');(G[k||'—']??=[]).push(x)});
+ const S=(a,f)=>a.reduce((s,x)=>s+f(x),0);
+ $('bd').innerHTML=Object.entries(G).sort((a,b)=>b[1].length-a[1].length).map(([k,a])=>{const w=a.filter(x=>x.c.net>0).length,net=S(a,x=>x.c.net);
+ return `<tr><td>${k}</td><td>${a.length}</td><td>${w}</td><td>${(w/a.length*100).toFixed(0)}%</td><td class="${cls(net)}">${n(net)}</td><td class="${cls(net)}">${n(net/a.length)}</td><td class="${cls(net)}">${(S(a,x=>x.c.pct)/a.length).toFixed(2)}%</td><td class="r">${n(S(a,x=>x.c.fees))}</td></tr>`}).join('')||'<tr><td colspan="8" class="empty">No data</td></tr>'}
+// Profit price movement (%): win = actual move in your favour; loss = loss move x the ratio you entered
+function pmv({t,c}){return c.net>0?c.mv:(+t.ratio>0?Math.abs(c.mv)*+t.ratio:null)}
+function stats(R){
+ const w=R.filter(x=>x.c.net>0),l=R.filter(x=>x.c.net<=0),sum=a=>a.reduce((s,x)=>s+x.c.net,0);
+ const net=sum(R),gw=sum(w),gl=-sum(l),fees=R.reduce((s,x)=>s+x.c.fees,0),N=R.length;
+ const rt=R.map(x=>+x.t.ratio).filter(v=>v>0),ar=rt.length?rt.reduce((a,b)=>a+b,0)/rt.length:0,pm=R.map(pmv).filter(v=>v!==null),apm=pm.length?pm.reduce((a,b)=>a+b,0)/pm.length:0,alm=apm&&ar?apm/ar:0;
+ const it=[['Net P/L','₹'+n(net),cls(net)],['Trades',N],['Win rate',(N?w.length/N*100:0).toFixed(1)+'%'],
+ ['Avg win','₹'+n(w.length?gw/w.length:0),'g'],['Avg loss','₹'+n(l.length?-gl/l.length:0),'r'],['Profit factor',gl?(gw/gl).toFixed(2):gw>0?'∞':'–'],['Avg ratio',rt.length?ar.toFixed(2)+' : 1':'–'],['Avg profit move',pm.length?apm.toFixed(2)+'%':'–','g'],['Avg loss move',alm?alm.toFixed(2)+'%':'–','r'],
+ ['Fees + funding','₹'+n(fees),'r']];
+ $('stats').innerHTML=it.map(i=>`<div class="card"><div class="k">${i[0]}</div><div class="v ${i[2]||''}">${i[1]}</div></div>`).join('');
+ const base=isCS(sec)?+D[sec].init||0:0;let s=base;const pts=isCS(sec)?[base,...R.map(x=>x.after)]:[base,...R.map(x=>s+=x.c.net)];s=pts[pts.length-1];
+ $('eqt').textContent=isCS(sec)?'Capital growth':'Equity curve (cumulative net P/L)';
+ const mn=Math.min(...pts),mx=Math.max(...pts),rg=(mx-mn)||1,X=i=>pts.length>1?i/(pts.length-1)*800:0,Y=v=>155-(v-mn)/rg*140;
+ const d=pts.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join(''),col=s>=base?'#2ecc8f':'#ff5c6c';
+ $('eq').innerHTML=`<line x1="0" x2="800" y1="${Y(base)}" y2="${Y(base)}" stroke="#262d38" stroke-dasharray="4"/><path d="${d}L800 170L0 170Z" fill="${col}" opacity=".12"/><path d="${d}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
+}
+$('init').onchange=e=>{if(isCS(sec)){D[sec].init=+e.target.value||0;persist();render()}};
+function prev(){
+ const d=Object.fromEntries(new FormData(f));let cap=+d.cap;
+ {const has=d.tp1!==''||d.tp1p!=='',sp=tpSplit(d);$('tpnote').textContent=sp?`${+(sp.p*100).toFixed(2)}% closes at TP1 (${d.tp1}), the remaining ${+(100-sp.p*100).toFixed(2)}% closes at TP2 (${d.close||'…'}). Exit fee is charged on each part.`:has?'TP1 is ignored until both TP1 price and a % between 1 and 99 are filled.':''}
+ if(isCS(sec)){const R=rows();cap=edit!==null?R[edit].cap:R.length?R[R.length-1].after:+D[sec].init}
+ if(!(cap&&+d.open&&+d.close)){$('prev').innerHTML='<span class="k full">Fill prices'+(isCS(sec)?'':' &amp; capital')+' to preview</span>';return}
+ const c=calc(d,cap);$('prev').innerHTML=[[isCS(sec)?'Capital used':'Position size',n(isCS(sec)?cap:c.margin)],['Gross P/L',n(c.pl),cls(c.pl)],['Fees',n(c.fees),'r'],['Net P/L',n(c.net)+' ('+c.pct.toFixed(2)+'%)',cls(c.net)]]
+ .map(x=>`<div><span class="k">${x[0]}</span><b class="${x[2]||''}">${x[1]}</b></div>`).join('')}
+f.addEventListener('input',prev);
+function setMkt(m){m=m==='Commodities'?m:'Coins';f.elements.mkt.value=m;document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+ $('mktnote').textContent=m==='Commodities'?'Fees: 0.01% entry + 0.01% exit (Maker and Taker same), plus 18% GST':'Fees: 0.02% entry, exit 0.02% Maker / 0.05% Taker, plus 18% GST';prev()}
+function openForm(i=null){if(sec==='auto'&&i===null)return autoAdd();edit=i;f.reset();f.elements.cap.required=!isCS(sec);
+ const t=i!==null?arr()[i]:{date:new Date().toISOString().slice(0,10),type:'Long',exit:'Taker',lev:1,fund:0};
+ for(const k of ['date','dur','type','exit','cap','lev','open','close','tp1','tp1p','fund','reason','conf','ratio'])f.elements[k].value=t[k]??'';setMkt(t.mkt);dlg.showModal()}
+f.addEventListener('submit',()=>{const t=Object.fromEntries(new FormData(f));if(isCS(sec))delete t.cap;
+ const a=arr();if(edit!==null&&a[edit]&&a[edit].charts&&a[edit].charts.length)t.charts=a[edit].charts;edit!==null?a[edit]=t:a.push(t);a.sort((x,y)=>x.date.localeCompare(y.date));persist();render()});
+function dup(i){const a=arr();if(!a.length)return;const k=i==null?Math.max(1,Math.min(100,Math.floor(+$('dupn').value)||1)):1,src=a[i??a.length-1];for(let j=0;j<k;j++){const c={...src};delete c.charts;a.push(c)}a.sort((x,y)=>x.date.localeCompare(y.date));persist();render()}
+function del(i){if(confirm('Delete trade #'+(i+1)+'?')){arr().splice(i,1);persist();render()}}
+
+// ---- Trade chart images (saved by server.py into the "trade charts" folder) ----
+const CHF=document.createElement('input');CHF.type='file';CHF.accept='image/*';CHF.multiple=true;CHF.hidden=true;document.body.appendChild(CHF);
+let chT=null,chK='',chX=0;
+const chUrl=nm=>CHB[nm]||(AND?'https://appassets.androidplatform.net/charts/'+encodeURIComponent(nm):'data:image/gif;base64,R0lGODlhAQABAAAAACw=');
+async function andChart(file,base){ // same naming as the old PC version: <Kind>_<date>_<type>_<market>_<lev>x_open<price>.<ext>, _2/_3.. if it already exists
+ const ext=({'image/png':'png','image/jpeg':'jpg','image/gif':'gif','image/webp':'webp','image/bmp':'bmp'})[file.type]||'png';
+ const nb=base.replace(/[^A-Za-z0-9._-]+/g,'_').replace(/^[._]+|[._]+$/g,'').slice(0,120)||'trade';
+ let k=1,nm=nb+'.'+ext;while(CHN.has(nm)||(window.RCH&&RCH.has(nm))){k++;nm=nb+'_'+k+'.'+ext}
+ await chPut(nm,file);CHB[nm]=URL.createObjectURL(file);return nm}
+function chartBtn(i){chT=arr()[i];chK=chKind();
+ if(chT.charts&&chT.charts.length){chX=0;chShow();$('chdlg').showModal()}else chPick()}
+function chPick(){if(!chT)return;
+ 
+ CHF.value='';CHF.click()}
+const chKind=()=>({journal:'Real',paper:'Paper',compound:'Compound',strategic:'Strategic'}[sec]||sec);
+async function chUpload(list,t,k){const files=list.filter(x=>x.type.startsWith('image/'));if(!files.length||!t)return;
+ 
+ let fail=0;
+ for(const file of files){
+  const base=[k,t.date||'nodate',t.type||'',t.mkt==='Commodities'?'Commodities':'Coins',(t.lev||1)+'x','open'+(t.open||'')].join('_');
+  try{const nm=await andChart(file,base);if(!nm)throw 0;(t.charts??=[]).push(nm)}
+  catch(e){fail++}}
+ if(fail)alert(fail+' image(s) could not be saved. Only PNG, JPG, GIF, WEBP and BMP images work.');
+ persist();render();
+ if(t.charts&&t.charts.length&&chT===t){chX=t.charts.length-1;if($('chdlg').open)chShow()}}
+CHF.onchange=()=>chUpload([...CHF.files],chT,chK);
+// drag & drop: drop images on a trade row, or onto the open chart viewer
+const hasFiles=e=>e.dataTransfer&&[...e.dataTransfer.types].includes('Files');
+window.addEventListener('dragover',e=>{if(hasFiles(e))e.preventDefault()});
+window.addEventListener('drop',e=>{if(hasFiles(e))e.preventDefault()});
+let dzRow=null;const dzOff=()=>{if(dzRow){dzRow.classList.remove('dz');dzRow=null}};
+$('tb').addEventListener('dragover',e=>{if(!hasFiles(e))return;const r=e.target.closest('tr[data-i]');if(!r||sec==='auto')return;e.preventDefault();if(dzRow!==r){dzOff();dzRow=r;r.classList.add('dz')}});
+$('tb').addEventListener('dragleave',e=>{if(!e.relatedTarget||!$('tb').contains(e.relatedTarget))dzOff()});
+$('tb').addEventListener('drop',e=>{dzOff();if(!hasFiles(e))return;const r=e.target.closest('tr[data-i]');if(!r||sec==='auto')return;
+ e.preventDefault();chT=arr()[+r.dataset.i];chK=chKind();chUpload([...e.dataTransfer.files],chT,chK)});
+const chd=$('chdlg');
+chd.addEventListener('dragover',e=>{if(hasFiles(e)){e.preventDefault();chd.classList.add('dz')}});
+chd.addEventListener('dragleave',e=>{if(!e.relatedTarget||!chd.contains(e.relatedTarget))chd.classList.remove('dz')});
+chd.addEventListener('drop',e=>{chd.classList.remove('dz');if(!hasFiles(e))return;e.preventDefault();chUpload([...e.dataTransfer.files],chT,chK)});
+const CHTRY={},CHLD={};
+async function chLoad(names){for(const n of names){if(CHB[n]||CHLD[n])continue;CHLD[n]=1;try{const b=await chBlob(n);if(b)CHB[n]=URL.createObjectURL(b)}catch(e){}}}
+function chZoom(im){if(AND){im.style.maxHeight=im.style.maxHeight==='none'?'68vh':'none';im.style.cursor=im.style.maxHeight==='none'?'zoom-out':'zoom-in'}else window.open(im.src,'_blank')}
+function chShow(){const t=chT,c=(t&&t.charts)||[];if(!c.length){$('chdlg').close();return}
+ chX=Math.max(0,Math.min(chX,c.length-1));
+ $('ch_t').textContent='📈 '+chK+' trade · '+(t.date||'')+' · '+t.type+' · '+(t.mkt==='Commodities'?'Commodities':'Coins')+' · '+t.lev+'x';
+ $('ch_n').textContent='Image '+(chX+1)+' of '+c.length+' · '+c[chX]+' ';
+ const need=c.filter(nm=>CHN.has(nm)&&!CHB[nm]&&!CHLD[nm]);if(need.length)chLoad(need).then(()=>{if($('chdlg').open)chShow()});
+ c.forEach(nm=>{if(!CHN.has(nm)&&!CHTRY[nm]){CHTRY[nm]=1;chFetch(nm).then(u=>{if(u&&$('chdlg').open)chShow()})}}); // not on this device yet: quietly try the cloud
+ const im=$('ch_img');im.src=chUrl(c[chX]);
+ $('ch_th').innerHTML=c.map((nm,k)=>`<img src="${chUrl(nm)}" alt="" onclick="chX=${k};chShow()" style="height:56px;border-radius:6px;cursor:pointer;border:2px solid ${k===chX?'var(--ac)':'var(--line)'}">`).join('')}
+function chGo(d){const c=(chT&&chT.charts)||[];if(c.length){chX=(chX+d+c.length)%c.length;chShow()}}
+function chDel(){const c=(chT&&chT.charts)||[];if(!c.length)return;
+ if(!confirm('Remove this image from the trade?\n\nThe file stays in the "trade charts" folder; it just stops showing here.'))return;
+ c.splice(chX,1);if(!c.length)delete chT.charts;persist();render();chShow()}
+document.addEventListener('keydown',e=>{if(!$('chdlg').open)return;if(e.key==='ArrowLeft')chGo(-1);else if(e.key==='ArrowRight')chGo(1)});
+function clearSec(){if(confirm('Delete ALL trades in "'+SEC[sec][0]+(JP(sec)?' · '+inst(sec).name:'')+'"?')){isCS(sec)?(D[sec].trades=[]):JP(sec)?(inst(sec).trades=[]):(D[sec]=[]);persist();pcReset();render()}}
+function pcReset(){$('pc_t').innerHTML='<tr><td colspan="4" class="empty">Click Run</td></tr>';$('pc_note').textContent=''}
+const UI_IDS=['fL','fLv','fR','fT','bdim','cC','cJ','salv'];
+function saveUI(){UI_IDS.forEach(i=>{const e=$(i);if(e)D.ui[i]=e.type==='checkbox'?e.checked:e.value});persist()}
+function restoreUI(){UI_IDS.forEach(i=>{const e=$(i),v=D.ui[i];if(!e||v===undefined)return;if(e.type==='checkbox')e.checked=!!v;else e.value=v})}
+['fL','fLv','fR','fT','bdim','cC','cJ'].forEach(x=>$(x).onchange=()=>{saveUI();render()});
+function dl(name,txt,type){if(AND){AND.saveFile(name,txt);return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=name;a.click()}
+function backup(){dl('trading_journal_backup.json',JSON.stringify(D,null,1),'application/json')}
+function exportCSV(){const h=['Date','Duration','Type','Market','Capital','Lev','Open','Close','Exit','Funding','Gross P/L','Entry+Funding','Exit Fee','Net P/L','Net %','Reason','Confidence','Ratio','Profit move %','Margin','% P/L','% P/L (lev)','Exit fee %','Win','Saved','Paid from savings','Deposit','Salary paid'];
+ const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+ dl('trading_'+sec+(JP(sec)?'_'+inst(sec).name.replace(/[^\w-]+/g,'_'):'')+'.csv',[h,...rows().map(({t,cap,c,sv,ls,d,w})=>[t.date,t.dur,t.type,t.mkt||'Coins',cap,c.lev,t.open,t.close,t.exit,t.fund,c.pl.toFixed(2),c.entry.toFixed(2),c.exit.toFixed(2),c.net.toFixed(2),c.pct.toFixed(2),t.reason,t.conf,t.ratio,pmv({t,c})===null?'':pmv({t,c}).toFixed(3),c.margin.toFixed(2),c.mv.toFixed(3),(c.mv*c.lev).toFixed(2),c.fee,c.net>0?1:0,sv.toFixed(2),(ls||0).toFixed(2),(d||0).toFixed(2),(w||0).toFixed(2)])].map(r=>r.map(q).join(',')).join('\n'),'text/csv')}
+imp.onchange=e=>{const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(!x.journal)throw 0;x.compound??={init:0,trades:[]};x.strategic??={init:0,trades:[]};x.auto={...AUTO_DEF,...(x.auto||{})};x.split={save:50,lshare:50,...(x.split||{})};delete x.split.reserve;x.ui??={};x.jspan??=20;D=fixI(x);persist();render()}catch(_){alert('Not a valid backup file')}};r.readAsText(e.target.files[0])};
+
+// ---- Auto Simulator ----
+const lossMove=a=>(+a.move||0)/(+a.ratio||1);
+function autoUI(){const a=D.auto;
+ $('a_wr').value=a.wr;$('a_ratio').value=a.ratio;$('a_lev').value=a.lev;$('a_move').value=a.move;$('a_type').value=a.type;$('a_n').value=a.n;$('a_pd').value=a.pd;$('a_split').checked=!!a.split;
+ const lm=lossMove(a),p=a.wr/100,edge=(p*a.move-(1-p)*lm)*a.lev;
+ $('a_loss').textContent=lm.toFixed(4).replace(/0+$/,'').replace(/\.$/,'')+'%';
+ $('a_note').innerHTML=`Each trade: <b>${a.wr}%</b> chance of a win (price moves <b>${a.move}%</b> in your favour), otherwise a loss (<b>${(+lm.toFixed(4))}%</b> against you), at <b>${a.lev}x</b>. Expected edge before fees: <b class="${cls(edge)}">${edge.toFixed(2)}%</b> of capital per trade. Capital used per trade = previous capital`+(a.split?' + the retained part of previous profit (rest → savings, losses partly paid from savings).':' + previous net P/L.')+(lm*a.lev>=100?' <b class="r">⚠ A loss at this leverage can wipe out your capital.</b>':'')}
+['a_wr','a_ratio','a_lev','a_move','a_type','a_n','a_pd','a_split'].forEach(id=>$(id).onchange=()=>{const a=D.auto;
+ a.wr=Math.min(100,Math.max(0,+$('a_wr').value||0));a.ratio=Math.max(0.01,+$('a_ratio').value||1);a.lev=Math.max(1,+$('a_lev').value||1);
+ a.move=Math.max(0.0001,+$('a_move').value||1);a.type=$('a_type').value;a.n=Math.max(1,Math.min(500,Math.floor(+$('a_n').value)||1));a.pd=Math.max(1,Math.min(50,Math.floor(+$('a_pd').value)||1));a.split=$('a_split').checked;
+ persist();render()});
+const nextDay=d=>{const x=new Date(d+'T00:00:00Z');do x.setUTCDate(x.getUTCDate()+1);while(x.getUTCDay()%6===0);return x.toISOString().slice(0,10)};
+function autoAdd(){const a=D.auto,T=a.trades;if(!(+a.init>0))return;
+ const st={cap:+a.init,spd:0,mi:null,dep:0,wd:0},
+  adv=t=>{monthly(st,t.date,a,a.split);const net=calc(t,st.cap).net;a.split?stepSv(st,net):(st.cap+=net)};
+ T.forEach(adv);
+ const today=new Date().toISOString().slice(0,10),lm=lossMove(a),k=Math.max(1,Math.min(500,Math.floor(+a.n)||1)),pd=Math.max(1,Math.floor(+a.pd)||1);let stopped=false;
+ for(let j=0;j<k;j++){
+  if(st.cap<=0){stopped=true;break}
+  const last=T.length?T[T.length-1].date:'',cnt=last?T.filter(x=>x.date===last).length:0,date=!last?today:cnt<pd?last:nextDay(last);
+  const win=Math.random()*100<a.wr,short=a.type==='Short',open=100,m=win?a.move:-lm,
+   close=+(open*(1+(short?-1:1)*m/100)).toFixed(6);
+  const t={date,dur:'',type:a.type,exit:win?'Maker':'Taker',lev:a.lev,open,close,fund:0,reason:'Auto',emo:'',plan:'Yes',setup:'Auto '+(win?'win':'loss'),notes:'Auto-generated'};
+  T.push(t);adv(t)}
+ persist();render();if(stopped)alert('Capital is wiped out — no more trades can be generated.')}
+['m_dep','m_wd'].forEach(id=>$(id).onchange=()=>{if(!isCS(sec))return;D[sec].dep=Math.max(0,+$('m_dep').value||0);D[sec].wd=Math.max(0,+$('m_wd').value||0);persist();render()});
+['sp_save','sp_ls'].forEach(id=>$(id).onchange=()=>{const P=D.split,cl=v=>Math.min(100,Math.max(0,+v||0));
+ P.save=cl($('sp_save').value);P.lshare=cl($('sp_ls').value);persist();render()});
+
+// ---- Folder sync (File System Access API: Chrome / Edge / Brave / Opera on desktop) ----
+const norm=x=>{x.examples=[];x.compound??={init:0,trades:[]};x.strategic??={init:0,trades:[]};x.auto={...AUTO_DEF,...(x.auto||{})};x.split={save:50,lshare:50,...(x.split||{})};delete x.split.reserve;x.jspan??=20;x.ui??={};return fixI(x)};
+
+function sigOf(){const{ui,mt,v,...r}=D;const t=JSON.stringify(r);let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return t.length+':'+h}
+function keepLost(d,why){try{localStorage.setItem('tj_lost',JSON.stringify({at:Date.now(),why,data:d}))}catch(e){}}
+const SCHEMA=1; // data-format version: raise ONLY with a migration in norm(); see progress.md UPDATE PROCEDURE
+const SYK='tj_sync';
+const SY=Object.assign({repo:'',token:'',me:'',sha:'',dirty:false,last:0,appsha:'',appver:0,noapp:false,dev:'d'+Math.random().toString(36).slice(2,8)},(()=>{try{return JSON.parse(localStorage.getItem(SYK))||{}}catch(e){return{}}})());
+SY.busy=false;SY.msg='';SY.err=false;
+function syncSaveMeta(){try{const{busy,msg,err,...m}=SY;localStorage.setItem(SYK,JSON.stringify(m))}catch(e){}}
+const syOn=()=>!!(SY.repo&&SY.token);
+const GH=(p,o={})=>fetch('https://api.github.com/repos/'+SY.repo+(!o.method||o.method==='GET'?p+(p.includes('?')?'&':'?')+'_='+Date.now():p),{...o,cache:'no-store',headers:{Authorization:'Bearer '+SY.token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(o.headers||{})}});
+const utf8b64=s=>{const u=new TextEncoder().encode(s);let r='';for(let i=0;i<u.length;i+=8192)r+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(r)};
+const blobB64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=()=>no(r.error);r.readAsDataURL(b)});
+const hasData=()=>{const c=x=>x.list.reduce((a,i)=>a+i.trades.length,0);return !!(c(D.journal)||c(D.paper)||D.compound.trades.length||D.strategic.trades.length||D.auto.trades.length)};
+async function ghErr(r){let m='';try{m=(await r.json()).message}catch(e){}return new Error('GitHub '+r.status+(m?': '+m:''))}
+function chartNames(){const out=new Set();(function w(o){if(Array.isArray(o))o.forEach(w);else if(o&&typeof o==='object'){if(Array.isArray(o.charts))o.charts.forEach(n=>typeof n==='string'&&out.add(n));for(const k in o)w(o[k])}})(D);return out}
+function syncUI(){const b=$('sync_btn'),t=$('sync_st');if(!b)return;
+ const when=SY.last?new Date(SY.last).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'';
+ b.textContent=!syOn()?'☁️ Sync devices':SY.busy?'☁️ Syncing…':SY.err?'☁️ Sync problem':SY.dirty?'☁️ Waiting to sync':'☁️ Synced ✓';
+ t.textContent=!syOn()?'Keep your phone and PC in sync':SY.msg||(when?'Last synced '+when:'');
+ const st=$('sy_state');if(st)st.textContent=!syOn()?'Not connected.':(SY.err?'Problem: ':'Connected to '+SY.repo+'. ')+(SY.msg||'')+(when?' Last sync '+when+'.':'');
+ const sl=$('sy_lost');if(sl){let h=false;try{h=!!localStorage.getItem('tj_lost')}catch(e){}sl.hidden=!h}
+ const pp=$('sy_path');if(pp)pp.textContent=window.__PATH?'Data file on this PC: '+window.__PATH:'';whoUI()}
+let _sy=null;function syncSoon(){if(!syOn())return;clearTimeout(_sy);_sy=setTimeout(()=>syncNow(),2000);syncUI()}
+async function pushData(sha){const sg=sigOf(),snap=JSON.stringify(D);
+ const r=await GH(jpath(),{method:'PUT',body:JSON.stringify({message:'sync from '+SY.dev+' '+new Date().toISOString(),content:utf8b64(snap),...(sha?{sha}:{})})});
+ if(r.status===409||r.status===422){const e=new Error('GitHub had a newer copy');e.retry=1;throw e}
+ if(!r.ok)throw await ghErr(r);SY.sha=(await r.json()).content.sha;SY.sig=sg;SY.dirty=(sigOf()!==sg)}
+function pullData(R){const ui=D.ui;D=norm(R);D.ui=ui;flushLocal();SY.sig=sigOf();SY.dirty=false;restoreUI();render()}
+async function chFetch(nm){if(CHB[nm])return CHB[nm];if(!syOn())return null;
+ try{const r=await GH('/contents/charts/'+encodeURIComponent(nm),{headers:{Accept:'application/vnd.github.raw+json'}});if(!r.ok)return null;const b=await r.blob();await chPut(nm,b);return CHB[nm]=URL.createObjectURL(b)}catch(e){return null}}
+async function syncCharts(){const names=[...chartNames()];
+ const lr=await GH('/contents/charts');let have=new Set();if(lr.ok)have=new Set((await lr.json()).map(x=>x.name));else if(lr.status!==404)throw await ghErr(lr);
+ window.RCH=have;
+ let got=0,fail=0;
+ for(const n of names){try{ // a trade without a chart image, or an image that is nowhere, is simply skipped - never an error
+  if(!have.has(n)&&CHN.has(n)){const b=await chBlob(n);if(b){const r=await GH('/contents/charts/'+encodeURIComponent(n),{method:'PUT',body:JSON.stringify({message:'chart '+n,content:await blobB64(b)})});if(r.ok||r.status===422)have.add(n);else fail++}}
+  else if(!CHN.has(n)&&have.has(n)){if(await chFetch(n))got++}
+ }catch(e){fail++}}
+ if(got)render();
+ if(fail)SY.msg=(SY.msg+' '+fail+' chart image(s) not synced yet, will retry.').trim()}
+// ---- App UI updates through the sync repository: app/index.html (shared by everyone using the repo) ----
+function uiCheck(h){const v=/<meta name="tj-ui" content="(\d+)"/.exec(h||''),m=/<script id="app" type="text\/plain">([\s\S]*?)<\/script>/.exec(h||'');
+ if(!v||!m||!/<title>AI Trade Journal/.test(h))return{err:'This is not the journal index.html.'};
+ try{new Function(m[1])}catch(x){return{err:'This file has a code error: '+x.message}}return{ver:+v[1]}}
+function uiReload(){try{flushLocal()}catch(e){}location.reload()}
+// returns true when a NEWER UI was downloaded from the repo (caller restarts); also uploads this device's own newer uploaded UI
+async function syncApp(){return false;
+ const lr=await GH('/contents/app');let rem=null;
+ if(lr.status!==404){if(!lr.ok)throw await ghErr(lr);rem=(await lr.json()).find(x=>x.name==='index.html')||null}
+ const lg=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lw=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+ const mine=lg('tj_ui'),mv=mine?(uiCheck(mine).ver||0):0,cur=Math.max(UIV,mv);
+ if(rem){if(rem.sha!==SY.appsha){const r=await GH('/contents/app/index.html',{headers:{Accept:'application/vnd.github.raw+json'}});if(!r.ok)throw await ghErr(r);
+   const t=await r.text(),c=uiCheck(t);SY.appsha=rem.sha;SY.appver=c.err?0:c.ver;
+   if(!c.err&&c.ver>cur&&rem.sha!==lg('tj_ui_bad')){lw('tj_ui',t);lw('tj_ui_boot',null);lw('tj_ui_sha',rem.sha);return true}}}
+ else{SY.appsha='';SY.appver=0}
+ if(mine&&mv>(SY.appver||0)){const w=await GH('/contents/app/index.html',{method:'PUT',body:JSON.stringify({message:'app UI v'+mv+' from '+SY.dev,content:utf8b64(mine),...(rem?{sha:rem.sha}:{})})});
+  if(w.status===409||w.status===422){SY.appsha='';return false}
+  if(!w.ok)throw await ghErr(w);const j=await w.json();SY.appsha=j.content.sha;SY.appver=mv;lw('tj_ui_sha',j.content.sha)}
+ return false}
+async function syncNow(manual,again){if(!syOn()||!SY.me||window.__RO||SY.busy||window.__NOSAVE)return;SY.busy=true;SY.err=false;SY.msg='';syncUI();
+ try{
+  let upd=false;try{upd=await syncApp()}catch(e){}
+  const lr=await GH(pdir(SY.me));let remote=null;
+  if(lr.status!==404){if(!lr.ok)throw await ghErr(lr);remote=(await lr.json()).find(x=>x.name==='journal.json')||null}
+  if(remote&&remote.sha!==SY.sha){
+   if(document.querySelector('dialog[open]:not(#sydlg)')){SY.msg='Update waiting — close the open form first.';return}
+   const rr=await GH(jpath(),{headers:{Accept:'application/vnd.github.raw+json'}});if(!rr.ok)throw await ghErr(rr);
+   const R=JSON.parse(await rr.text());if(!R||!R.journal)throw new Error('Cloud file is not journal data');
+   if((R.v||1)>SCHEMA)throw new Error('The cloud data comes from a NEWER app version. Update this app first, then sync again.');
+   if(!SY.dirty||!hasData()){pullData(R);SY.sha=remote.sha;SY.msg='Updated from cloud.'}
+   else{ // both sides changed: no question asked. The newer change wins; the other copy is kept in tj_lost
+    const mine=SY.sig&&(D.mt||0)>(R.mt||0);
+    if(mine){keepLost(R,'cloud copy replaced by this device');await pushData(remote.sha);SY.msg='Saved to cloud.'}
+    else{keepLost(D,'this device replaced by cloud copy');pullData(R);SY.sha=remote.sha;SY.msg='Updated from cloud.'}}
+  }else if(SY.dirty||!remote){await pushData(remote?remote.sha:'');SY.msg='Saved to cloud.'}
+  await syncCharts();SY.last=Date.now();
+  if(upd){syncSaveMeta();if(!document.querySelector('dialog[open]')&&!window.__RO){uiReload();return}SY.msg=(SY.msg+' App update downloaded - restart the app to use it.').trim()}
+ }catch(e){if(e.retry&&!again){SY.busy=false;return syncNow(manual,true)}
+  SY.err=true;SY.msg=(navigator.onLine===false?'Offline — will retry. ':'')+String(e.message||e);if(manual)alert('Sync failed: '+SY.msg)}
+ finally{SY.busy=false;syncSaveMeta();syncUI()}}
+// ---- PROFILES: one cloud folder per person: p/<name>/journal.json. Chart images stay shared in charts/ (names carry date/market/price; new names never reuse an existing cloud name) ----
+const PRN=/^[A-Za-z0-9][A-Za-z0-9 _-]{0,23}$/;
+const pdir=n=>'/contents/p/'+encodeURIComponent(n);
+const jpath=()=>pdir(SY.me)+'/journal.json';
+let MINE=null,VIEW='',prSetup=false;
+async function prList(){const r=await GH('/contents/p');if(r.status===404)return[];if(!r.ok)throw await ghErr(r);return(await r.json()).filter(x=>x.type==='dir'&&PRN.test(x.name)).map(x=>x.name).sort((a,b)=>a.localeCompare(b))}
+async function prLegacy(){const r=await GH('/contents/');if(!r.ok)return null;return(await r.json()).find(x=>x.name==='journal.json'&&x.type!=='dir')||null}
+async function viewLoad(name){const r=await GH(pdir(name)+'/journal.json',{headers:{Accept:'application/vnd.github.raw+json'}});if(!r.ok)throw await ghErr(r);
+ const R=JSON.parse(await r.text());if(!R||!R.journal)throw new Error('Not journal data');
+ if((R.v||1)>SCHEMA)throw new Error('This journal comes from a newer app version. Update the app first.');return R}
+async function migrateLegacy(name){ // copy the pre-profiles root journal.json into p/<name>/ then remove the old root file (git history keeps it)
+ const lg=await prLegacy();if(!lg)throw new Error('No original journal found in the cloud.');
+ const rr=await GH('/contents/journal.json',{headers:{Accept:'application/vnd.github.raw+json'}});if(!rr.ok)throw await ghErr(rr);const txt=await rr.text();
+ const w=await GH(pdir(name)+'/journal.json',{method:'PUT',body:JSON.stringify({message:'move original journal to profile '+name,content:utf8b64(txt)})});if(!w.ok)throw await ghErr(w);
+ try{await GH('/contents/journal.json',{method:'DELETE',body:JSON.stringify({message:'original journal moved to p/'+name,sha:lg.sha})})}catch(e){}}
+async function useProfile(name,mode){ // mode: create (push this device's data) | join (cloud copy wins) | moved (original journal copied)
+ if(mode==='join'&&hasData())keepLost(D,'this device data replaced when joining profile '+name);
+ SY.me=name;SY.sha='';SY.sig='';SY.dirty=(mode==='create');SY.msg='';syncSaveMeta();whoUI();await syncNow(true)}
+function whoUI(){const w=$('who');if(!w)return;w.hidden=!syOn();w.textContent=window.__RO?'👁 '+VIEW:'👤 '+(SY.me||'Choose profile')+' ▾'}
+async function prView(name){
+ if(name===SY.me){prBack();return}
+ try{if(!window.__RO){if(SY.dirty)await syncNow();flushLocal()}
+  const R=await viewLoad(name);
+  if(!window.__RO)MINE=D;
+  const ui=MINE.ui;D=norm(R);D.ui={...ui};window.__RO=true;VIEW=name;
+  document.documentElement.classList.add('ro');$('ro_name').textContent=name;$('robar').hidden=false;whoUI();restoreUI();render();$('prdlg').close()
+ }catch(e){alert('Could not open '+name+"'s journal: "+String(e.message||e))}}
+function prBack(){if(!window.__RO){$('prdlg').close();return}
+ D=MINE;MINE=null;window.__RO=false;VIEW='';document.documentElement.classList.remove('ro');$('robar').hidden=true;whoUI();restoreUI();render();$('prdlg').close();syncNow()}
+async function openProfiles(forceSetup){const d=$('prdlg');prSetup=!!forceSetup||!SY.me;
+ $('pr_list').innerHTML='<div class="k">Loading…</div>';$('pr_legacy').hidden=true;$('pr_new').hidden=true;$('pr_switch').hidden=true;if(!d.open)d.showModal();
+ if(!syOn()){$('pr_list').innerHTML='<div class="k">Connect Sync first (More → Sync devices). Profiles are stored in your shared GitHub repository.</div>';return}
+ try{const names=await prList(),lg=prSetup?await prLegacy():null;
+  $('pr_hint').textContent=prSetup?'Who are you on this device? Pick your profile, or create a new one.':'Tap a name to look at that journal (read-only). Your own journal is never changed by looking.';
+  $('pr_list').innerHTML=names.map(n=>{const me=n===SY.me;
+   return '<div class="pr_row"><span>'+(me?'👤':'👁')+' <b>'+n+'</b>'+(me?' <small>(you)</small>':'')+(n===VIEW?' <small>(viewing)</small>':'')+'</span><button data-a="'+(prSetup?'join':me?'mine':'view')+'" data-n="'+n+'">'+(prSetup?'This is me':me?'My journal':'View')+'</button></div>'}).join('')||'<div class="k">No profiles yet.</div>';
+  $('pr_new').hidden=!prSetup;$('pr_legacy').hidden=!(prSetup&&lg);$('pr_switch').hidden=prSetup||!!window.__RO||!SY.me
+ }catch(e){$('pr_list').innerHTML='<div class="k">Could not load profiles: '+String(e.message||e)+'</div>'}}
+async function prNameOk(){const name=$('pr_name').value.trim();if(!PRN.test(name)){alert('Use 1–24 letters, numbers, spaces, - or _ (start with a letter or number).');return''}
+ try{if((await prList()).some(n=>n.toLowerCase()===name.toLowerCase())){alert('That profile already exists. Pick it from the list above.');return''}}catch(e){alert('Could not reach the cloud: '+(e.message||e));return''}return name}
+async function prCreate(){const n=await prNameOk();if(!n)return;$('prdlg').close();await useProfile(n,'create')}
+async function prMoveLegacy(){const n=await prNameOk();if(!n)return;try{await migrateLegacy(n)}catch(e){alert('Could not move the original journal: '+(e.message||e));return}$('prdlg').close();await useProfile(n,'moved')}
+function lostSave(){try{const L=JSON.parse(localStorage.getItem('tj_lost'));dl('journal_replaced_copy_'+new Date(L.at).toISOString().slice(0,16).replace(/[:T]/g,'-')+'.json',JSON.stringify(L.data),'application/json')}catch(e){alert('No replaced copy saved.')}}
+function openSync(){$('sy_repo').value=SY.repo;$('sy_tok').value=SY.token;syncUI();$('sydlg').showModal()}
+async function syConnect(){const repo=$('sy_repo').value.trim().replace(/^https?:\/\/github\.com\//,'').replace(/\.git$/,'').replace(/\/$/,''),tok=$('sy_tok').value.trim();
+ if(!/^[\w.-]+\/[\w.-]+$/.test(repo)||!tok){alert('Enter the repository as owner/name and paste the token.');return}
+ try{const r=await fetch('https://api.github.com/repos/'+repo,{headers:{Authorization:'Bearer '+tok,Accept:'application/vnd.github+json'}});
+  if(!r.ok){alert('GitHub says '+r.status+'. Check the repository name and that the token has Contents: Read and write on it.');return}
+  const j=await r.json();if(j.private===false){alert('This repository is PUBLIC. Your trades would be visible to everyone. Make it private first.');return}
+ }catch(e){alert('Could not reach GitHub. Check your internet connection.');return}
+ const same=SY.repo===repo;SY.repo=repo;SY.token=tok;if(!same)SY.me='';SY.sha='';SY.dirty=hasData();syncSaveMeta();$('sydlg').close();if(!SY.me)await openProfiles();else await syncNow(true)}
+function syDisc(){if(!confirm('Stop syncing on this device? Your data stays here and in the cloud repository.'))return;SY.repo='';SY.token='';SY.me='';SY.sha='';SY.dirty=false;syncSaveMeta();syncUI();$('sydlg').close()}
+function syncInit(){syncUI();
+ if(syOn()&&!SY.me)openProfiles();
+ else if(syOn()){const w=$('syncwait');w.hidden=false;const hide=()=>{w.hidden=true};setTimeout(hide,10000);syncNow().finally(hide)}
+ document.addEventListener('visibilitychange',()=>{if(!syOn())return;if(document.hidden){if(SY.dirty)syncNow()}else syncNow()});
+ setInterval(()=>{if(!document.hidden&&syOn())syncNow()},60000)}
+// phone: tap a trade card to expand/collapse all its details
+(()=>{const tb=$('tb');if(!tb)return;const th=[...tb.closest('table').tHead.rows[0].cells].map(c=>c.textContent.trim());
+ const lab=()=>tb.querySelectorAll('tr[data-i]').forEach(tr=>[...tr.cells].forEach((td,k)=>{if(!td.dataset.l)td.dataset.l=th[k]||''}));
+ new MutationObserver(lab).observe(tb,{childList:true});lab();
+ tb.addEventListener('click',e=>{if(e.target.closest('button,a'))return;const tr=e.target.closest('tr[data-i]');if(tr&&matchMedia('(max-width:760px)').matches)tr.classList.toggle('x')})})();
+$('pr_list').onclick=e=>{const b=e.target.closest('button[data-a]');if(!b)return;const n=b.dataset.n,k=b.dataset.a;if(k==='join'){$('prdlg').close();useProfile(n,'join')}else if(k==='view')prView(n);else prBack()};
+// ---- In-app UI update (see the head script) ----
+const UIV=+(document.querySelector('meta[name="tj-ui"]')||{}).content||0;
+function uiOpen(){$('ui_share').checked=!SY.noapp;$('ui_share').disabled=!syOn();$('ui_state').textContent='Running: UI version '+UIV+(window.__OVR?' (uploaded update)':' (built into the app)');$('ui_reset').hidden=!window.__OVR;$('uidlg').showModal()}
+function uiReset(){if(!confirm('Go back to the version built into the app?'))return;try{localStorage.removeItem('tj_ui');localStorage.removeItem('tj_ui_boot')}catch(e){}location.reload()}
+$('ui_share').onchange=e=>{SY.noapp=!e.target.checked;syncSaveMeta()};
+$('ui_file').onchange=async e=>{const fl=e.target.files[0];e.target.value='';if(!fl)return;let h;try{h=await fl.text()}catch(x){return alert('Could not read the file.')}
+ const c=uiCheck(h);if(c.err)return alert(c.err+'\nIt was NOT installed.');
+ const nv=c.ver;if(nv<UIV&&!confirm('This file (version '+nv+') is OLDER than the running version ('+UIV+'). Install it anyway?'))return;
+ try{localStorage.setItem('tj_ui',h);['tj_ui_boot','tj_ui_bad','tj_ui_sha'].forEach(k=>localStorage.removeItem(k))}catch(x){return alert('Could not store the update on this device: '+x.message)}
+ let note='';if(syOn()&&!SY.noapp){try{await syncApp();syncSaveMeta();if(SY.appver===nv)note=' It was also sent to your sync repository, so your other devices will update themselves.'}catch(x){note=' Could not send it to your other devices yet ('+(x.message||x)+'); it will be retried at the next sync.'}}
+ if(confirm('Update installed (version '+nv+').'+note+'\n\nRestart the app screen now?'))uiReload();else alert('It will be used the next time the app starts.')};
+restoreUI();render();
+(async()=>{
+  try{
+    const r=await fetch('/api/journal/sync-config');
+    if(r.ok){
+      const cfg=await r.json();
+      if(cfg.repo && cfg.token && (!SY.repo || SY.repo!==cfg.repo || SY.token!==cfg.token)){
+        SY.repo=cfg.repo; SY.token=cfg.token;
+        if(cfg.profile) SY.me=cfg.profile;
+        SY.noapp=true;
+        syncSaveMeta();
+      }
+    }
+  }catch(e){}
+  syncInit();
+})();
+try{localStorage.removeItem('tj_ui_boot');const mg=localStorage.getItem('tj_ui_msg');if(mg){localStorage.removeItem('tj_ui_msg');setTimeout(()=>alert(mg),400)}}catch(e){}
+</script></body></html>

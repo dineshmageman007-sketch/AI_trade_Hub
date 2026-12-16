@@ -1,0 +1,63 @@
+name: Build Windows MSI
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ "v*" ]
+  workflow_dispatch:
+
+jobs:
+  build-msi:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Python dependencies & PyInstaller
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pyinstaller
+
+      - name: Run compile & unit tests
+        run: |
+          python -m py_compile src/*.py tools/*.py
+          python tools/test_step1.py
+          python tools/test_step2.py
+          python tools/test_step3.py
+          python tools/test_step4.py
+          python tools/test_step5.py
+          python tools/test_step6.py
+          python tools/test_step7.py
+
+      - name: Build AITradeHub executable with PyInstaller
+        run: |
+          pyinstaller --noconfirm --clean installer/AITradeHub.spec
+
+      - name: Install WiX Toolset v4
+        run: |
+          dotnet tool install --global wix --version 4.0.5
+          wix extension add -g WixToolset.UI.wixext/4.0.5
+
+      - name: Build MSI installer
+        run: |
+          python installer/gen_files_wxs.py
+          wix build installer/Product.wxs installer/DataFolderDlg.wxs installer/AppFiles.wxs -ext WixToolset.UI.wixext -arch x64 -o dist/AITradeHub-Setup.msi
+
+      - name: Upload MSI artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AITradeHub-Setup-MSI
+          path: dist/AITradeHub-Setup.msi
+
+      - name: Attach MSI to GitHub Release (on tag push)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/AITradeHub-Setup.msi

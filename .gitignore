@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.env
+.hub.pid
+data/settings.json
+data/journal_cache.json
+data/logs/
+*.log
+.pytest_cache/

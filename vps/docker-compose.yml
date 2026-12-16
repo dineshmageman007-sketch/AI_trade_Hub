@@ -1,0 +1,12 @@
+services:
+  aitradehub:
+    build:
+      context: ..
+      dockerfile: vps/Dockerfile
+    container_name: aitradehub
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8765:8765"
+    volumes:
+      - ../data:/app/data
+      - ../.env:/app/.env
